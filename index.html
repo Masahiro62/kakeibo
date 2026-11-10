@@ -190,6 +190,45 @@ details[open] > summary::before{content:"▾ "}
   .tri{grid-template-columns:minmax(0,1fr)}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:2px;scrollbar-width:none}
+.tabs button{flex:0 0 auto;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:7px 16px;font:inherit;font-weight:700;cursor:pointer}
+.tabs button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.view{display:grid;gap:18px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1px solid var(--field-line);background:var(--field);color:var(--ink);border-radius:999px;padding:5px 12px;font:inherit;font-size:.82rem;cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.kind{display:inline-block;font-size:.68rem;border-radius:6px;padding:0 6px;margin-right:6px;background:var(--line);color:var(--ink)}
+.kind.k-sale{background:var(--d-inc)}.kind.k-purchase{background:var(--d-sav)}.kind.k-expense{background:var(--d-rec)}.kind.k-transfer{background:var(--d-sta)}.kind.k-draw,.kind.k-capital{background:var(--d-ref)}
+.tt{font-size:.92rem;margin:4px 0}
+td.sub{color:var(--sub);font-size:.75rem;padding-top:10px}
+.bs{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.check{margin:4px 0 0;font-size:.85rem;font-weight:700}.check.ok{color:var(--plus)}.check.ng{color:var(--minus)}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px}
+.steps{margin:0;padding-left:1.3em;display:grid;gap:4px;font-size:.85rem}
+table.jn small{color:var(--sub)}
+table.jn tr.cont td{border-top:0}
+#printArea{display:none}
+@media print{
+  @page{size:A4;margin:14mm}
+  :root{padding:0!important;color-scheme:light}
+  body{background:#fff!important;color:#000!important}
+  body > *:not(#printArea){display:none!important}
+  #printArea{display:block!important;color:#000;font-family:var(--f-body)}
+  #printArea .pg{break-after:page}
+  #printArea .ph h1{font-size:15pt;margin:0}
+  #printArea .ph div{font-size:9pt;margin-bottom:8px}
+  #printArea h2{font-size:11pt;margin:12px 0 4px}
+  #printArea h3.tt{font-size:11pt;margin:10px 0 4px}
+  #printArea table{border-collapse:collapse;width:100%;margin:0 0 8px;break-inside:auto}
+  #printArea tr{break-inside:avoid}
+  #printArea th,#printArea td{border:1px solid #999;padding:3px 6px;font-size:9pt;color:#000!important;white-space:normal;background:#fff}
+  #printArea .r{text-align:right}
+  #printArea .bs{display:block}
+  #printArea .hint,#printArea .pf{font-size:8.5pt;color:#333}
+  #printArea .check{color:#000}
+  #printArea .minus,#printArea .plus{color:#000}
+}
 </style>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -221,6 +260,14 @@ details[open] > summary::before{content:"▾ "}
     </div>
   </div>
   <div id="banner" class="banner" hidden></div>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="画面の切り替え">
+    <button type="button" data-tab="kakei" role="tab">家計</button>
+    <button type="button" data-tab="jigyo" role="tab">事業</button>
+    <button type="button" data-tab="shisan" role="tab">口座・資産</button>
+    <button type="button" data-tab="toshi" role="tab">投資</button>
+    <button type="button" data-tab="kessan" role="tab">決算・申告</button>
+  </nav>
+  <div class="view" data-view="kakei">
 
   <div class="cards" id="sec-summary"></div>
 
@@ -452,28 +499,226 @@ details[open] > summary::before{content:"▾ "}
       </section>
     </main>
   </div>
+  </div>
+
+  <!-- ===================== 事業 ===================== -->
+  <div class="view" data-view="jigyo" hidden>
+    <div class="cards" id="biz-summary"></div>
+    <div class="main">
+      <section class="dept" style="--c:var(--d-inc)" data-key="bz-rec">
+        <div class="charas" data-chars="営業:#7cc59a:2,仕入:#e8946a:8"></div>
+        <div class="dept-body">
+          <div class="dhead"><h2>営業部</h2><small>事業の取引を記録（仕訳は自動で作ります）</small></div>
+          <form class="panel" id="bzForm" autocomplete="off">
+            <div class="seg" id="bzKinds" role="tablist" aria-label="取引の種類">
+              <button type="button" data-kind="sale">売上</button>
+              <button type="button" data-kind="purchase">仕入</button>
+              <button type="button" data-kind="expense">経費</button>
+              <button type="button" data-kind="transfer">口座間の移動</button>
+              <button type="button" data-kind="draw">私用に出金</button>
+              <button type="button" data-kind="capital">個人のお金を入金</button>
+            </div>
+            <p class="hint" id="bzKindHint" style="margin:0"></p>
+            <div class="row">
+              <label class="f">日付<input type="date" id="bzDate" required></label>
+              <label class="f" data-show="sale purchase expense">相手先<input id="bzPartner" placeholder="例：eBay・メルカリ・仕入先名"></label>
+              <label class="f" data-show="sale purchase">商品名<input id="bzItem" placeholder="例：南部鉄器 急須"></label>
+              <label class="f" data-show="expense">勘定科目<select id="bzAcc"></select></label>
+            </div>
+            <div class="row" data-show="sale">
+              <label class="f">外貨（任意）<select id="bzCur"><option value="">円で入力</option><option>USD</option><option>EUR</option><option>GBP</option><option>AUD</option><option>CAD</option></select></label>
+              <label class="f">外貨の金額<input id="bzCurAmt" inputmode="decimal" placeholder="例：120.00"></label>
+              <label class="f">レート（1通貨＝円）<input id="bzRate" inputmode="decimal" placeholder="例：150.25"></label>
+            </div>
+            <div class="row">
+              <label class="f"><span id="bzAmtLbl">金額（円）</span><input id="bzAmt" inputmode="numeric" placeholder="例：18,000" required></label>
+              <label class="f" data-show="sale">販売手数料<input id="bzFee" inputmode="numeric" placeholder="例：2,400"></label>
+              <label class="f" data-show="sale">送料<input id="bzShip" inputmode="numeric" placeholder="例：3,200"></label>
+            </div>
+            <div class="row">
+              <label class="f"><span id="bzWalletLbl">入金先</span><select id="bzWallet"></select></label>
+              <label class="f" data-show="transfer">入金先<select id="bzTo"></select></label>
+              <label class="f">メモ<input id="bzMemo" placeholder="メモ"></label>
+            </div>
+            <div class="hint" id="bzPreview"></div>
+            <button class="btn" type="submit">記録する</button>
+          </form>
+          <div class="panel">
+            <div class="dhead"><h2 style="font-size:.92rem">今月の取引</h2><small id="bzCount"></small></div>
+            <div class="list" id="biz-list"></div>
+          </div>
+          <p class="hint" style="margin:0">家計タブで「経費にする」にした支出は、自動で事業の経費（事業主借）として帳簿に入ります。事業用の口座・カードで払ったものは、ここで記録してください（同じ支出を両方に入れないでください）。</p>
+        </div>
+      </section>
+
+      <section class="dept" style="--c:var(--d-sav)" data-key="bz-inv">
+        <div class="charas" data-chars="在庫:#d9a074:17,数える:#86b4e0:5"></div>
+        <div class="dept-body">
+          <div class="dhead"><h2>在庫部</h2><small>棚卸（年末に売れ残っている商品）</small><button class="toggle" type="button">たたむ</button></div>
+          <div class="collapsible panel" id="biz-inv"></div>
+        </div>
+      </section>
+
+      <section class="dept" style="--c:var(--d-yr)" data-key="bz-set">
+        <div class="charas" data-chars="総務:#b79ad8:6,設定:#f2c45a:4"></div>
+        <div class="dept-body">
+          <div class="dhead"><h2>総務部</h2><small>帳簿の設定</small><button class="toggle" type="button">たたむ</button></div>
+          <div class="collapsible panel" id="biz-set"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ===================== 口座・資産 ===================== -->
+  <div class="view" data-view="shisan" hidden>
+    <div class="cards" id="asset-summary"></div>
+    <div class="main">
+      <section class="dept" style="--c:var(--d-sta)" data-key="as-wal">
+        <div class="charas" data-chars="財務:#86b4e0:10,金庫:#f2c45a:11"></div>
+        <div class="dept-body">
+          <div class="dhead"><h2>財務部</h2><small>口座・カード・証券口座の一覧</small><button class="toggle" type="button">たたむ</button></div>
+          <div class="collapsible panel scroll" id="wal-list"></div>
+          <form class="collapsible panel" id="walForm" autocomplete="off">
+            <div class="row">
+              <label class="f">名前<input id="wlName" placeholder="例：楽天銀行・eBay売上金・楽天カード" required></label>
+              <label class="f">種類<select id="wlType"></select></label>
+              <label class="f">用途<select id="wlBiz"><option value="1">事業用</option><option value="0">個人用</option></select></label>
+            </div>
+            <button class="btn" type="submit">追加</button>
+          </form>
+          <p class="collapsible hint" style="margin:0">事業用の口座は、取引の記録から残高を自動で計算します（帳簿の開始日の残高を「期首残高」に入れてください）。個人用と証券口座は、下の「残高の記録」で月末などの残高を入れます。</p>
+        </div>
+      </section>
+
+      <section class="dept" style="--c:var(--d-fix)" data-key="as-snap">
+        <div class="charas" data-chars="記帳:#7cc59a:12,確認:#b79ad8:13"></div>
+        <div class="dept-body">
+          <div class="dhead"><h2>残高の記録</h2><small>個人用口座・証券口座</small><button class="toggle" type="button">たたむ</button></div>
+          <form class="collapsible panel" id="snapForm" autocomplete="off">
+            <div class="row">
+              <label class="f">日付<input type="date" id="snDate" required></label>
+              <label class="f">口座<select id="snWallet"></select></label>
+              <label class="f">残高（評価額）<input id="snBal" inputmode="numeric" placeholder="例：1,250,000" required></label>
+            </div>
+            <button class="btn" type="submit">記録する</button>
+          </form>
+          <div class="collapsible panel" id="snap-list"></div>
+        </div>
+      </section>
+
+      <section class="dept" style="--c:var(--d-acc)" data-key="as-trend">
+        <div class="charas" data-chars="集計:#86b4e0:15,グラフ:#e88aa8:14"></div>
+        <div class="dept-body">
+          <div class="dhead"><h2>資産推移</h2><small id="trendTitle">月末の総資産</small><button class="toggle" type="button">たたむ</button></div>
+          <div class="collapsible panel" id="asset-trend"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ===================== 投資 ===================== -->
+  <div class="view" data-view="toshi" hidden>
+    <div class="cards" id="inv-summary"></div>
+    <div class="main">
+      <section class="dept" style="--c:var(--d-ref)" data-key="iv-rec">
+        <div class="charas" data-chars="投資:#b79ad8:7,記録:#7cc59a:3"></div>
+        <div class="dept-body">
+          <div class="dhead"><h2>投資部</h2><small>確定した損益を記録</small></div>
+          <form class="panel" id="invForm" autocomplete="off">
+            <div class="row">
+              <label class="f">日付<input type="date" id="ivDate" required></label>
+              <label class="f">種類（課税の区分）<select id="ivCat"></select></label>
+              <label class="f">口座・取引所<input id="ivWhere" placeholder="例：GMOクリック証券" list="ivWhereList"><datalist id="ivWhereList"></datalist></label>
+            </div>
+            <div class="row">
+              <label class="f">確定損益（円・損失はマイナス）<input id="ivPnl" inputmode="numeric" placeholder="例：35,000 / -12,000" required></label>
+              <label class="f">メモ<input id="ivMemo" placeholder="例：TRY/JPY スワップ、URG 売却"></label>
+            </div>
+            <button class="btn" type="submit">記録する</button>
+          </form>
+          <div class="panel">
+            <div class="dhead"><h2 style="font-size:.92rem" id="ivListTitle">今年の記録</h2></div>
+            <div class="list" id="inv-list"></div>
+          </div>
+        </div>
+      </section>
+      <section class="dept" style="--c:var(--d-tax)" data-key="iv-sum">
+        <div class="charas" data-chars="税金:#e8946a:18,計算:#86b4e0:19"></div>
+        <div class="dept-body">
+          <div class="dhead"><h2>区分ごとのまとめ</h2><small id="ivSumTitle">今年</small><button class="toggle" type="button">たたむ</button></div>
+          <div class="collapsible panel" id="inv-sum"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ===================== 決算・申告 ===================== -->
+  <div class="view" data-view="kessan" hidden>
+    <div class="cards" id="ks-summary"></div>
+    <div class="main">
+      <section class="dept" style="--c:var(--d-rec)" data-key="ks-out">
+        <div class="charas" data-chars="帳簿:#e88aa8:0,印刷:#f2c45a:1"></div>
+        <div class="dept-body">
+          <div class="dhead"><h2>帳簿部</h2><small id="ksOutTitle">PDF・CSVの書き出し</small></div>
+          <div class="panel">
+            <div class="btnrow">
+              <button class="btn" type="button" data-print="kessan">📄 決算書の集計をPDFに</button>
+              <button class="btn ghost" type="button" data-print="journal">仕訳帳をPDFに</button>
+              <button class="btn ghost" type="button" data-print="ledger">総勘定元帳をPDFに</button>
+              <button class="btn ghost" type="button" id="jnCsv">仕訳帳をCSVで保存</button>
+            </div>
+            <p class="hint" style="margin:0">ボタンを押すと印刷の画面が開きます。Macは左下の「PDF」→「PDFとして保存」、iPhoneは共有ボタン→「プリント」から、ピンチで広げて共有するとPDFで保存できます。ホーム画面のアプリで印刷画面が開かないときは、Safariで開いて操作してください。</p>
+          </div>
+        </div>
+      </section>
+      <section class="dept" style="--c:var(--d-bud)" data-key="ks-pl">
+        <div class="charas" data-chars="決算:#f2c45a:4,確認:#86b4e0:5"></div>
+        <div class="dept-body">
+          <div class="dhead"><h2>決算部</h2><small id="ksPlTitle">損益計算書</small><button class="toggle" type="button">たたむ</button></div>
+          <div class="collapsible panel scroll" id="ks-pl"></div>
+          <div class="collapsible panel scroll" id="ks-month"></div>
+          <div class="collapsible panel scroll" id="ks-bs"></div>
+        </div>
+      </section>
+      <section class="dept" style="--c:var(--d-tax)" data-key="ks-tax">
+        <div class="charas" data-chars="申告:#e8946a:18,手順:#7cc59a:16"></div>
+        <div class="dept-body">
+          <div class="dhead"><h2>申告部</h2><small id="ksTaxTitle">確定申告のまとめ</small><button class="toggle" type="button">たたむ</button></div>
+          <div class="collapsible panel scroll" id="ks-tax"></div>
+        </div>
+      </section>
+      <section class="dept" style="--c:var(--d-acc)" data-key="ks-jn">
+        <div class="charas" data-chars="経理:#7cc59a:16,書類:#d9a074:17"></div>
+        <div class="dept-body">
+          <div class="dhead"><h2>仕訳帳</h2><small id="ksJnTitle">自動で作られた仕訳</small><button class="toggle" type="button">たたむ</button></div>
+          <div class="collapsible panel scroll" id="ks-journal"></div>
+        </div>
+      </section>
+    </div>
+  </div>
 </div>
+<div id="printArea"></div>
 <div class="toast" id="toast" hidden></div>
 
 <script>
 (function(){
 "use strict";
 /* ---------- 定数 ---------- */
-const ACCOUNTS=["対象外","水道光熱費","通信費","消耗品費","会議費","新聞図書費","旅費交通費","接待交際費","地代家賃","広告宣伝費","荷造運賃","支払手数料","仕入高","外注工賃","研修費","雑費"];
+const ACCOUNTS=["対象外","水道光熱費","通信費","消耗品費","会議費","新聞図書費","旅費交通費","接待交際費","地代家賃","広告宣伝費","荷造運賃","支払手数料","仕入高","外注工賃","研修費","租税公課","損害保険料","修繕費","福利厚生費","利子割引料","雑費"];
 const KUBUN=["事業の収入","給与","雑所得","対象外"];
 const DEFAULT_CATS=[["食費","対象外",100,false],["電気","水道光熱費",30,true],["ガス","対象外",100,false],["水道","対象外",100,false],["携帯","通信費",50,true],["日用品","消耗品費",100,false],["子ども","対象外",100,false],["カフェ代","会議費",100,false],["本代","新聞図書費",100,false],["ガソリン","旅費交通費",50,true],["美容代","対象外",100,false],["医療","対象外",100,false],["交際費","対象外",100,false],["その他","対象外",100,false]];
 function defaultConfig(){return{
   overallBudget:0,
   categories:DEFAULT_CATS.map(([name,account,ratio,auto])=>({name,account,ratio,auto,budget:0,memo:""})),
   sources:[{name:"本業",kubun:"事業の収入"},{name:"副業",kubun:"雑所得"},{name:"手当",kubun:"対象外"},{name:"その他",kubun:"対象外"}],
-  fixed:[],goals:[],fixedDone:{},reflections:{}
+  fixed:[],goals:[],fixedDone:{},reflections:{},biz:defaultBiz()
 };}
 
 /* ---------- 状態 ---------- */
 const today=new Date();
 const pad=n=>String(n).padStart(2,"0");
 const todayStr=`${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
-const S={month:todayStr.slice(0,7),config:defaultConfig(),expenses:[],incomes:[],yearly:{}};
+const S={month:todayStr.slice(0,7),config:defaultConfig(),expenses:[],incomes:[],yearly:{},biz:[],invest:[],snaps:[]};
 
 /* ---------- ユーティリティ ---------- */
 const $=id=>document.getElementById(id);
@@ -543,15 +788,18 @@ const key=(col,id)=>col+"\u0001"+id;
 const newId=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,10));
 const clone=o=>JSON.parse(JSON.stringify(o));
 function rebuild(){
-  const exp=[],inc=[],yr={};let cfg=null;
+  const exp=[],inc=[],yr={},bz=[],iv=[],sn=[];let cfg=null;
   for(const r of cache.values()){
     if(r.col==="expenses")exp.push({...r.data,id:r.id});
     else if(r.col==="incomes")inc.push({...r.data,id:r.id});
     else if(r.col==="yearly")yr[r.id.replace(/^y/,"")]=clone(r.data);
+    else if(r.col==="biz")bz.push({...r.data,id:r.id});
+    else if(r.col==="invest")iv.push({...r.data,id:r.id});
+    else if(r.col==="snaps")sn.push({...r.data,id:r.id});
     else if(r.col==="config"&&r.id==="main")cfg=r.data;
   }
-  S.expenses=exp;S.incomes=inc;S.yearly=yr;
-  if(cfg)S.config=Object.assign(defaultConfig(),clone(cfg));
+  S.expenses=exp;S.incomes=inc;S.yearly=yr;S.biz=bz;S.invest=iv;S.snaps=sn;
+  if(cfg){S.config=Object.assign(defaultConfig(),clone(cfg));S.config.biz=Object.assign(defaultBiz(),S.config.biz||{})}
   renderAll();
 }
 async function upsertRow(col,id,data){
@@ -781,6 +1029,7 @@ function renderSelects(){
   fill("inSrc",S.config.sources.map(s=>`<option>${esc(s.name)}</option>`).join("")+`<option value="__add">＋ 自分で追加</option>`,true);
 }
 function renderAll(){
+  JCACHE=null;
   $("monthLabel").textContent=ymLabel(S.month);
   renderSelects();
   for(const id in RENDER)guard(id,RENDER[id]);
@@ -893,6 +1142,319 @@ $("csvBtn").addEventListener("click",()=>{
   }catch(e){$("csvText").value=csv.replace(/^﻿/,"");$("csvFallback").hidden=false}
 });
 $("csvCopy").addEventListener("click",()=>{const t=$("csvText");navigator.clipboard?.writeText(t.value).then(()=>toast("コピーしました"),()=>{t.select()})});
+
+/* =====================================================================
+   事業・口座・投資・決算（複式簿記は入力から自動で仕訳を作る）
+   ===================================================================== */
+const PL_ORDER=["租税公課","荷造運賃","水道光熱費","旅費交通費","通信費","広告宣伝費","接待交際費","損害保険料","修繕費","消耗品費","減価償却費","福利厚生費","給料賃金","外注工賃","利子割引料","地代家賃","貸倒金","支払手数料","会議費","新聞図書費","研修費","雑費"];
+const BIZ_EXP=PL_ORDER.filter(a=>a!=="減価償却費"&&a!=="貸倒金");
+const WT={cash:{label:"現金",acc:"現金",liab:false},bank:{label:"銀行口座",acc:"普通預金",liab:false},card:{label:"クレジットカード",acc:"未払金",liab:true},ec:{label:"EC・決済サービスの残高",acc:"売掛金",liab:false},invest:{label:"証券・FX・暗号資産",acc:null,liab:false}};
+const KIND={sale:"売上",purchase:"仕入",expense:"経費",transfer:"口座間の移動",draw:"私用に出金",capital:"個人のお金を入金"};
+const KIND_HINT={
+  sale:"売れた金額を「金額」に、差し引かれた手数料・送料も入れると、入金額と経費に自動で分けます。",
+  purchase:"販売用に仕入れた商品の代金です。",
+  expense:"事業用の口座・カード・現金で払った経費です。",
+  transfer:"売上金の銀行への出金、カード代金の引き落とし、ATMでの引き出しなど。",
+  draw:"事業用のお金を生活費などに使ったとき（事業主貸）。",
+  capital:"個人のお金を事業用の口座に入れたとき（事業主借）。"
+};
+const INV_CATS={fx:"FX・CFD（先物取引に係る雑所得等）",kabu_g:"株式（特定口座・源泉徴収あり）",kabu:"株式（源泉徴収なし・一般口座）",crypto:"暗号資産（雑所得）",other:"その他"};
+const INV_NOTE={
+  fx:"申告分離課税（税率は約20.315％）。損失は申告すると3年間繰り越せます。",
+  kabu_g:"申告しなくてもよい区分です。損失をほかの口座と相殺したり繰り越したりするときは申告します。",
+  kabu:"申告分離課税（税率は約20.315％）。申告が必要です。",
+  crypto:"給与・事業などと合わせて税率が決まる総合課税（雑所得）。損失は繰り越せません。",
+  other:"内容に応じて区分を確認してください。"
+};
+function defaultBiz(){return{startDate:`${today.getFullYear()}-01-01`,blue:65,openingInventory:0,inventory:{},wallets:[{id:"w-cash",name:"現金（事業）",type:"cash",biz:true,opening:0}]}}
+const B=()=>S.config.biz;
+const wallet=id=>B().wallets.find(w=>w.id===id);
+const reiwa=y=>y-2018;
+const yearOf=d=>(d||"").slice(0,4);
+var JCACHE=null;
+
+/* ---------- 自動仕訳 ---------- */
+function L(acc,side,amt,w){return{acc,side,amt:Math.round(amt),w}}
+function wLine(id,side,amt){const w=wallet(id);if(!w)return L("仮払金",side,amt);return L(WT[w.type].acc||"その他の預金",side,amt,id)}
+function bizEntry(r){
+  const a=num(r.amount),wn=wallet(r.wallet)?.name||"",d=r.date,m=r.memo?`　${r.memo}`:"";
+  switch(r.kind){
+    case"sale":{const fee=num(r.fee),ship=num(r.ship),net=a-fee-ship,ls=[];
+      ls.push(wLine(r.wallet,net>=0?"D":"C",Math.abs(net)));if(fee)ls.push(L("支払手数料","D",fee));if(ship)ls.push(L("荷造運賃","D",ship));ls.push(L("売上高","C",a));
+      return{date:d,memo:`${r.partner||"売上"} ${r.item||""}${r.cur?`（${r.cur} ${r.curAmt} @${r.rate}）`:""}${m}`,lines:ls,src:"事業",id:r.id}}
+    case"purchase":return{date:d,memo:`${r.partner||"仕入"} ${r.item||""}${m}`,lines:[L("仕入高","D",a),wLine(r.wallet,"C",a)],src:"事業",id:r.id};
+    case"expense":return{date:d,memo:`${r.partner||""}${m||""}`.trim()||r.account,lines:[L(r.account||"雑費","D",a),wLine(r.wallet,"C",a)],src:"事業",id:r.id};
+    case"transfer":return{date:d,memo:`${wn} → ${wallet(r.toWallet)?.name||""}${m}`,lines:[wLine(r.toWallet,"D",a),wLine(r.wallet,"C",a)],src:"事業",id:r.id};
+    case"draw":return{date:d,memo:`私用に出金（${wn}）${m}`,lines:[L("事業主貸","D",a),wLine(r.wallet,"C",a)],src:"事業",id:r.id};
+    case"capital":return{date:d,memo:`個人のお金を入金（${wn}）${m}`,lines:[wLine(r.wallet,"D",a),L("事業主借","C",a)],src:"事業",id:r.id};
+  }
+  return null;
+}
+function years(){const ys=new Set([+yearOf(B().startDate),+S.month.slice(0,4)]);
+  for(const r of S.biz)ys.add(+yearOf(r.date));for(const e of S.expenses)if(e.keihi)ys.add(+yearOf(e.date));
+  const s=+yearOf(B().startDate);const arr=[...ys].filter(y=>y>=s&&y<3000);return{from:s,to:Math.max(...arr)}}
+function invEnd(y){return num(B().inventory?.[y]?.end)}
+function invBegin(y){return y<=+yearOf(B().startDate)?num(B().openingInventory):invEnd(y-1)}
+function journals(){
+  if(JCACHE)return JCACHE;
+  const out=[],start=B().startDate,sy=+yearOf(start);
+  /* 期首残高 */
+  const op=[];let eq=0;
+  for(const w of B().wallets){if(!w.biz||!num(w.opening)||!WT[w.type].acc)continue;const v=num(w.opening);
+    if(WT[w.type].liab){op.push(L(WT[w.type].acc,"C",v,w.id));eq-=v}else{op.push(L(WT[w.type].acc,"D",v,w.id));eq+=v}}
+  if(num(B().openingInventory)){op.push(L("商品","D",num(B().openingInventory)));eq+=num(B().openingInventory)}
+  if(op.length){op.push(L("元入金",eq>=0?"C":"D",Math.abs(eq)));out.push({date:start,memo:"期首残高",lines:op,src:"期首",opening:true})}
+  /* 家計から按分した経費 */
+  for(const e of S.expenses){if(!e.keihi||!e.account||e.account==="対象外"||(e.date||"")<start)continue;const k=kei(num(e.amount),num(e.ratio));if(!k)continue;
+    out.push({date:e.date,memo:`${e.cat}${e.memo?" "+e.memo:""}（家計から${num(e.ratio)}%）`,lines:[L(e.account,"D",k),L("事業主借","C",k)],src:"家計"})}
+  for(const y of Object.keys(S.yearly)){for(let m=1;m<=12;m++){const ym=`${y}-${pad(m)}`,end=`${ym}-${pad(lastDay(ym))}`;if(end<start)continue;const r=recordedByCat(ym);
+    for(const c of S.config.categories){if(!c.auto||c.account==="対象外")continue;const ex=yearCell(ym,c.name)-(r[c.name]||0);if(ex<=0)continue;const k=kei(ex,c.ratio);if(!k)continue;
+      out.push({date:end,memo:`${c.name}（年間部の入力から${c.ratio}%）`,lines:[L(c.account,"D",k),L("事業主借","C",k)],src:"家計"})}}}
+  /* 事業の取引 */
+  for(const r of S.biz){if((r.date||"")<start)continue;const e=bizEntry(r);if(e)out.push(e)}
+  /* 決算整理（棚卸） */
+  const yr=years();
+  for(let y=yr.from;y<=yr.to;y++){const b=invBegin(y),en=invEnd(y),d=`${y}-12-31`;
+    if(b)out.push({date:d,memo:"期首商品棚卸高を仕入に振替",lines:[L("仕入高","D",b),L("商品","C",b)],src:"決算",closing:true});
+    if(en)out.push({date:d,memo:"期末商品棚卸高",lines:[L("商品","D",en),L("仕入高","C",en)],src:"決算",closing:true})}
+  out.sort((a,b)=>(a.opening?-1:0)-(b.opening?-1:0)||a.date.localeCompare(b.date)||(a.closing?1:0)-(b.closing?1:0));
+  return JCACHE=out;
+}
+const inYear=(e,y)=>yearOf(e.date)===String(y);
+const REAL=["現金","普通預金","その他の預金","売掛金","商品","仮払金","未払金"];
+function pl(y){
+  let sales=0,purch=0;const ex={};
+  for(const e of journals()){if(!inYear(e,y)||e.closing||e.opening)continue;
+    for(const l of e.lines){
+      if(l.acc==="売上高")sales+=l.side==="C"?l.amt:-l.amt;
+      else if(l.acc==="仕入高")purch+=l.side==="D"?l.amt:-l.amt;
+      else if(PL_ORDER.includes(l.acc))ex[l.acc]=(ex[l.acc]||0)+(l.side==="D"?l.amt:-l.amt);
+    }}
+  const begin=invBegin(y),end=invEnd(y),cogs=begin+purch-end,gross=sales-cogs,exTotal=sum(Object.values(ex)),pre=gross-exTotal;
+  const ded=Math.min(num(B().blue)*10000,Math.max(0,pre));
+  return{sales,purch,begin,end,cogs,gross,ex,exTotal,pre,ded,income:pre-ded};
+}
+function owner(y){let kashi=0,kari=0;for(const e of journals()){if(!inYear(e,y))continue;for(const l of e.lines){if(l.acc==="事業主貸")kashi+=l.side==="D"?l.amt:-l.amt;if(l.acc==="事業主借")kari+=l.side==="C"?l.amt:-l.amt}}return{kashi,kari}}
+function capitalStart(y){const sy=+yearOf(B().startDate);let c=0;
+  const op=journals().find(e=>e.opening);if(op){const l=op.lines.find(l=>l.acc==="元入金");if(l)c=l.side==="C"?l.amt:-l.amt}
+  for(let k=sy;k<y;k++){const p=pl(k),o=owner(k);c+=p.pre+o.kari-o.kashi}return c}
+function balances(limitDate,inclOpening){
+  const acc={},wal={};
+  for(const e of journals()){if(e.opening?!inclOpening:e.date>limitDate)continue;
+    for(const l of e.lines){if(!REAL.includes(l.acc))continue;const v=l.side==="D"?l.amt:-l.amt;acc[l.acc]=(acc[l.acc]||0)+v;if(l.w)wal[l.w]=(wal[l.w]||0)+v}}
+  return{acc,wal};
+}
+function bs(y){
+  const sy=+yearOf(B().startDate);
+  const s=balances(`${y-1}-12-31`,y>=sy&&!(y===sy)),e=balances(`${y}-12-31`,true);
+  if(y===sy){/* 開始年の期首欄は期首残高そのもの */const op=journals().find(j=>j.opening);s.acc={};if(op)for(const l of op.lines){if(REAL.includes(l.acc))s.acc[l.acc]=(s.acc[l.acc]||0)+(l.side==="D"?l.amt:-l.amt)}}
+  const o=owner(y),p=pl(y),cap=capitalStart(y);
+  return{s:s.acc,e:e.acc,o,p,cap};
+}
+function walletBalance(w,date){
+  if(w.biz&&WT[w.type].acc){const b=balances(date,true).wal[w.id]||0;return WT[w.type].liab?-b:b}
+  const sn=S.snaps.filter(x=>x.wallet===w.id&&x.date<=date).sort((a,b)=>b.date.localeCompare(a.date))[0];
+  return sn?num(sn.balance):null;
+}
+function netWorth(date){let t=0;for(const w of B().wallets){const b=walletBalance(w,date);if(b===null)continue;t+=WT[w.type].liab?-b:b}return t}
+
+/* ---------- 描画 ---------- */
+const walletOpts=(filter,sel)=>B().wallets.filter(filter).map(w=>`<option value="${esc(w.id)}" ${w.id===sel?"selected":""}>${esc(w.name)}</option>`).join("");
+let bizKind="sale";
+function syncBizForm(){
+  document.querySelectorAll("#bzKinds button").forEach(b=>{const on=b.dataset.kind===bizKind;b.classList.toggle("on",on);b.setAttribute("aria-selected",String(on))});
+  document.querySelectorAll("#bzForm [data-show]").forEach(el=>el.hidden=!el.dataset.show.split(" ").includes(bizKind));
+  $("bzKindHint").textContent=KIND_HINT[bizKind];
+  $("bzWalletLbl").textContent={sale:"入金先",purchase:"支払元",expense:"支払元",transfer:"出金元",draw:"出金元",capital:"入金先"}[bizKind];
+  $("bzAmtLbl").textContent=bizKind==="sale"?"売上金額（円）":"金額（円）";
+  const recv=bizKind==="sale"||bizKind==="capital";
+  const ws=$("bzWallet"),cur=ws.value;if(document.activeElement!==ws){ws.innerHTML=walletOpts(w=>w.biz&&WT[w.type].acc&&(!recv||!WT[w.type].liab),cur)||`<option value="">（事業用の口座がありません）</option>`;if([...ws.options].some(o=>o.value===cur))ws.value=cur}
+  const to=$("bzTo"),ct=to.value;if(document.activeElement!==to){to.innerHTML=walletOpts(w=>w.biz&&WT[w.type].acc,ct);if([...to.options].some(o=>o.value===ct))to.value=ct}
+  const ac=$("bzAcc"),ca=ac.value;if(document.activeElement!==ac){ac.innerHTML=BIZ_EXP.map(a=>`<option>${a}</option>`).join("");if(ca)ac.value=ca}
+  bzPreview();
+}
+function bzPreview(){
+  const a=num($("bzAmt").value);if(!a){$("bzPreview").textContent="";return}
+  if(bizKind==="sale"){const f=num($("bzFee").value),s=num($("bzShip").value);$("bzPreview").innerHTML=`入金額 <b class="num">${yen(a-f-s)}</b>（売上 ${yen(a)} − 手数料 ${yen(f)} − 送料 ${yen(s)}）`}
+  else $("bzPreview").textContent="";
+}
+function card(lbl,val,cls,note){return `<div class="card ${cls||""}"><div class="lbl">${lbl}</div><div class="val num">${val}</div>${note?`<div class="note num">${note}</div>`:""}</div>`}
+function monthPl(ym){let s=0,p=0,x=0;for(const e of journals()){if(!e.date.startsWith(ym)||e.closing||e.opening)continue;for(const l of e.lines){const v=l.side==="D"?l.amt:-l.amt;if(l.acc==="売上高")s-=v;else if(l.acc==="仕入高")p+=v;else if(PL_ORDER.includes(l.acc))x+=v}}return{s,p,x}}
+
+Object.assign(RENDER,{
+"biz-summary":el=>{const m=monthPl(S.month),y=pl(+S.month.slice(0,4));
+  el.innerHTML=card(`${+S.month.slice(5)}月の売上`,yen(m.s))+card(`${+S.month.slice(5)}月の仕入`,yen(m.p))+card(`${+S.month.slice(5)}月の経費`,yen(m.x),"","家計から按分した分を含む")
+   +card(`${S.month.slice(0,4)}年の所得見込み`,yen(y.pre),"kei",`青色申告特別控除前・控除後 ${yen(y.income)}`)},
+"biz-list":el=>{syncBizForm();
+  const list=S.biz.filter(r=>(r.date||"").startsWith(S.month)).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.ts||0)-(a.ts||0));
+  $("bzCount").textContent=list.length?`${list.length}件`:"";
+  el.innerHTML=list.length?list.map(r=>{const e=bizEntry(r);const sub=r.kind==="sale"&&(num(r.fee)||num(r.ship))?`入金 ${yen(num(r.amount)-num(r.fee)-num(r.ship))}・手数料 ${yen(num(r.fee))}・送料 ${yen(num(r.ship))}`:r.kind==="expense"?r.account:"";
+    return `<div class="item"><span class="d num">${(r.date||"").slice(5).replace("-","/")}</span><span class="t"><span class="kind k-${r.kind}">${KIND[r.kind]}</span>${esc(e?e.memo:"")}${sub?`<small>${esc(sub)}</small>`:""}</span><span class="amt num ${r.kind==="sale"?"plus":""}">${yen(num(r.amount))}</span><span class="ctl"><button class="link" data-bact="delBiz" data-id="${esc(r.id)}">削除</button></span></div>`}).join("")
+   :`<div class="empty">今月の事業の取引はまだありません。上のフォームから記録できます。</div>`},
+"biz-inv":el=>{const y=+S.month.slice(0,4),sy=+yearOf(B().startDate);
+  el.innerHTML=`<div class="kv">
+   <div><span>${y}年の期首商品棚卸高<small class="hint" style="display:block">${y<=sy?"帳簿を始めた日に残っていた商品の仕入値":"前の年の期末の金額が自動で入ります"}</small></span>${y<=sy?`<input class="num" id="invOpen" style="width:140px;text-align:right" inputmode="numeric" value="${num(B().openingInventory).toLocaleString("ja-JP")}">`:`<b class="num">${yen(invBegin(y))}</b>`}</div>
+   <div><span>${y}年の期末商品棚卸高<small class="hint" style="display:block">12月31日に売れ残っている商品の仕入値の合計</small></span><input class="num" id="invEnd" style="width:140px;text-align:right" inputmode="numeric" value="${invEnd(y)?invEnd(y).toLocaleString("ja-JP"):""}" placeholder="年末に入力"></div>
+   <div><span>今年の仕入</span><b class="num">${yen(pl(y).purch)}</b></div>
+   <div><span>売上原価（期首＋仕入−期末）</span><b class="num">${yen(pl(y).cogs)}</b></div></div>`},
+"biz-set":el=>{el.innerHTML=`<div class="row">
+   <label class="f">帳簿の開始日<input type="date" id="bsStart" value="${esc(B().startDate)}"></label>
+   <label class="f">青色申告特別控除<select id="bsBlue">${[[65,"65万円（複式簿記＋e-Tax）"],[55,"55万円（複式簿記＋紙で提出）"],[10,"10万円（簡易な簿記）"],[0,"なし"]].map(([v,t])=>`<option value="${v}" ${num(B().blue)===v?"selected":""}>${t}</option>`).join("")}</select></label></div>
+   <p class="hint" style="margin:0">帳簿の開始日より前の取引は、帳簿に入りません。開業した年は開業日を、それ以外は1月1日を入れてください。2027年分からは紙で提出したときの控除が10万円になる予定です。</p>`},
+"asset-summary":el=>{const d=todayStr,biz=B().wallets.filter(w=>w.biz),per=B().wallets.filter(w=>!w.biz&&w.type!=="invest"),inv=B().wallets.filter(w=>w.type==="invest");
+  const t=ws=>sum(ws.map(w=>{const b=walletBalance(w,d);return b===null?0:(WT[w.type].liab?-b:b)}));
+  el.innerHTML=card("総資産（今日）",yen(netWorth(d)),"kei","カードの未払い分を差し引いた額")+card("事業用の口座",yen(t(biz)))+card("個人用の口座",yen(t(per)))+card("証券・FX・暗号資産",yen(t(inv)))},
+"wal-list":el=>{const d=todayStr;
+  el.innerHTML=`<table class="st"><thead><tr><th>名前</th><th>種類</th><th>用途</th><th class="r">期首残高</th><th class="r">現在の残高</th><th></th></tr></thead><tbody>${B().wallets.map((w,i)=>{const b=walletBalance(w,d);
+   return `<tr><td><input data-wf="name" data-i="${i}" value="${esc(w.name)}" style="width:150px" aria-label="名前"></td><td>${WT[w.type].label}</td><td>${w.biz?"事業用":"個人用"}</td>
+   <td class="r">${w.biz&&WT[w.type].acc?`<input class="num" data-wf="opening" data-i="${i}" inputmode="numeric" value="${num(w.opening).toLocaleString("ja-JP")}" style="width:110px;text-align:right" aria-label="期首残高">`:"—"}</td>
+   <td class="r num">${b===null?"未記録":(WT[w.type].liab?`未払 ${yen(b)}`:yen(b))}</td><td><button class="link" data-bact="delWal" data-i="${i}">削除</button></td></tr>`}).join("")}</tbody></table>`;
+  const sw=$("snWallet"),cur=sw.value;if(document.activeElement!==sw){sw.innerHTML=walletOpts(w=>!w.biz||!WT[w.type].acc,cur)||`<option value="">（個人用・証券口座がありません）</option>`;if([...sw.options].some(o=>o.value===cur))sw.value=cur}
+  const wt=$("wlType");if(!wt.options.length)wt.innerHTML=Object.entries(WT).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join("")},
+"snap-list":el=>{const list=S.snaps.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30);
+  el.innerHTML=list.length?`<div class="list">${list.map(s=>`<div class="item"><span class="d num">${s.date.slice(2).replace(/-/g,"/")}</span><span class="t">${esc(wallet(s.wallet)?.name||"（削除した口座）")}</span><span class="amt num">${yen(num(s.balance))}</span><span class="ctl"><button class="link" data-bact="delSnap" data-id="${esc(s.id)}">削除</button></span></div>`).join("")}</div>`
+   :`<div class="empty">まだ残高の記録はありません。月末などに、個人用口座や証券口座の残高を入れると資産推移に反映されます。</div>`},
+"asset-trend":el=>{const y=+S.month.slice(0,4);$("trendTitle").textContent=`${y}年の月末の総資産`;
+  const pts=[];for(let m=1;m<=12;m++){const ym=`${y}-${pad(m)}`,d=`${ym}-${pad(lastDay(ym))}`;pts.push(d>todayStr&&ym>todayStr.slice(0,7)?null:netWorth(d<todayStr?d:todayStr))}
+  const vals=pts.filter(v=>v!==null),mx=Math.max(1,...vals.map(Math.abs)),step=niceStep(mx),top=Math.ceil(mx/step)*step,mn=Math.min(0,...vals),bot=mn<0?-Math.ceil(-mn/step)*step:0;
+  const W=620,H=220,Lp=56,R=10,T=12,Bt=26,ph=H-T-Bt,pw=W-Lp-R,gx=i=>Lp+pw*(i+.5)/12,gy=v=>T+ph-(v-bot)/(top-bot||1)*ph;
+  let g="";for(let v=bot;v<=top;v+=step)g+=`<line x1="${Lp}" x2="${W-R}" y1="${gy(v)}" y2="${gy(v)}" stroke="var(--line)"/><text x="${Lp-6}" y="${gy(v)+4}" text-anchor="end">${fmtMan(v)}</text>`;
+  let path="",dots="";pts.forEach((v,i)=>{if(v===null)return;path+=(path?"L":"M")+gx(i)+" "+gy(v);dots+=`<circle cx="${gx(i)}" cy="${gy(v)}" r="3.5" fill="var(--accent)"><title>${i+1}月末 ${yen(v)}</title></circle>`});
+  const xl=pts.map((_,i)=>`<text x="${gx(i)}" y="${H-8}" text-anchor="middle">${i+1}月</text>`).join("");
+  const yr=years(),rows=[];for(let k=yr.from;k<=Math.max(yr.to,y);k++){const d=`${k}-12-31`;if(`${k}-01-01`>todayStr)break;const nw=netWorth(d<todayStr?d:todayStr);rows.push(`<tr><td>${k}年末</td><td class="r num">${yen(nw)}</td><td class="r num">${yen(invEnd(k))}</td><td class="r num"><b>${yen(nw+invEnd(k))}</b></td></tr>`)}
+  el.innerHTML=`<div class="scroll"><svg class="chart" viewBox="0 0 ${W} ${H}" style="min-width:420px" role="img" aria-label="月末の総資産の推移">${g}<path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2.5"/>${dots}${xl}</svg></div>
+   <table><thead><tr><th>年</th><th class="r">口座の合計</th><th class="r">在庫（棚卸）</th><th class="r">総資産</th></tr></thead><tbody>${rows.join("")}</tbody></table>
+   <p class="hint" style="margin:0">個人用・証券口座は、その日以前の一番新しい「残高の記録」を使います。</p>`},
+"inv-summary":el=>{const y=S.month.slice(0,4),r=S.invest.filter(x=>yearOf(x.date)===y);const by=k=>sum(r.filter(x=>x.cat===k).map(x=>num(x.pnl)));
+  el.innerHTML=card(`${y}年の確定損益`,yen(sum(r.map(x=>num(x.pnl)))),"kei")+card("FX・CFD",yen(by("fx")))+card("株式",yen(by("kabu_g")+by("kabu")))+card("暗号資産",yen(by("crypto")))},
+"inv-list":el=>{const y=S.month.slice(0,4);$("ivListTitle").textContent=`${y}年の記録`;
+  const ivc=$("ivCat");if(!ivc.options.length)ivc.innerHTML=Object.entries(INV_CATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
+  $("ivWhereList").innerHTML=[...new Set(S.invest.map(x=>x.where).filter(Boolean).concat(B().wallets.filter(w=>w.type==="invest").map(w=>w.name)))].map(n=>`<option value="${esc(n)}">`).join("");
+  const list=S.invest.filter(x=>yearOf(x.date)===y).sort((a,b)=>b.date.localeCompare(a.date));
+  el.innerHTML=list.length?list.map(x=>`<div class="item"><span class="d num">${x.date.slice(5).replace("-","/")}</span><span class="t">${esc(INV_CATS[x.cat]||x.cat)}<small>${esc([x.where,x.memo].filter(Boolean).join("・"))}</small></span><span class="amt num ${num(x.pnl)<0?"minus":"plus"}">${yen(num(x.pnl))}</span><span class="ctl"><button class="link" data-bact="delInv" data-id="${esc(x.id)}">削除</button></span></div>`).join("")
+   :`<div class="empty">${y}年の投資の記録はまだありません。利益や損失が確定したら記録します。</div>`},
+"inv-sum":el=>{const y=S.month.slice(0,4);$("ivSumTitle").textContent=`${y}年`;const r=S.invest.filter(x=>yearOf(x.date)===y);
+  el.innerHTML=`<table><thead><tr><th>区分</th><th class="r">損益</th><th>申告のポイント</th></tr></thead><tbody>${Object.keys(INV_CATS).map(k=>{const v=sum(r.filter(x=>x.cat===k).map(x=>num(x.pnl)));return `<tr><td>${INV_CATS[k]}</td><td class="r num ${v<0?"minus":""}">${yen(v)}</td><td style="white-space:normal;min-width:220px">${INV_NOTE[k]}</td></tr>`}).join("")}</tbody></table>
+   <p class="hint" style="margin:0">区分ごとに計算の仕方が違うため、合計はせず別々に申告します。最終的には国税庁の案内や税理士に確認してください。</p>`},
+"ks-summary":el=>{const y=+S.month.slice(0,4),p=pl(y);
+  el.innerHTML=card(`${y}年の売上`,yen(p.sales))+card("売上原価",yen(p.cogs))+card("経費",yen(p.exTotal))+card("所得（控除後）",yen(p.income),"kei",`控除前 ${yen(p.pre)}・青色申告特別控除 ${yen(p.ded)}`)},
+"ks-pl":el=>{const y=+S.month.slice(0,4);$("ksPlTitle").textContent=`${y}年（令和${reiwa(y)}年分）`;el.innerHTML=plTable(y)},
+"ks-month":el=>{el.innerHTML=monthTable(+S.month.slice(0,4))},
+"ks-bs":el=>{el.innerHTML=bsTable(+S.month.slice(0,4))},
+"ks-tax":el=>{const y=+S.month.slice(0,4);$("ksTaxTitle").textContent=`令和${reiwa(y)}年分の確定申告`;el.innerHTML=taxSummary(y)},
+"ks-journal":el=>{const y=+S.month.slice(0,4);$("ksJnTitle").textContent=`${y}年の仕訳（新しい順・最新100件）`;
+  const js=journals().filter(e=>inYear(e,y)).slice().reverse().slice(0,100);
+  el.innerHTML=js.length?journalTable(js):`<div class="empty">${y}年の仕訳はまだありません。</div>`},
+"sec-tax":el=>{const y=S.month.slice(0,4);$("taxTitle").textContent=`確定申告の準備（${y}年）`;const p=pl(+y);
+  el.innerHTML=`<div class="kv"><div><span>事業所得（控除後）</span><b class="num">${yen(p.income)}</b></div></div><p class="hint" style="margin:0">事業の売上・経費・決算書は「決算・申告」タブで計算します。ここで「事業の収入」にした家計の収入は、二重にならないよう事業の売上には数えません。</p><button class="btn ghost sm" type="button" data-goto="kessan">決算・申告タブを開く</button>`}
+});
+
+/* ---------- 表 ---------- */
+function plTable(y){const p=pl(y),row=(n,v,b)=>`<tr><td>${b?`<b>${n}</b>`:n}</td><td class="r num">${b?`<b>${yen(v)}</b>`:yen(v)}</td></tr>`;
+  const exRows=PL_ORDER.filter(a=>p.ex[a]||["租税公課","荷造運賃","水道光熱費","旅費交通費","通信費","広告宣伝費","接待交際費","損害保険料","修繕費","消耗品費","減価償却費","福利厚生費","給料賃金","外注工賃","利子割引料","地代家賃","貸倒金","雑費"].includes(a)).map(a=>row(a,p.ex[a]||0)).join("");
+  return `<h3 class="tt">損益計算書</h3><table><tbody>${row("売上（収入）金額",p.sales,1)}${row("期首商品（製品）棚卸高",p.begin)}${row("仕入金額（製品製造原価）",p.purch)}${row("小計",p.begin+p.purch)}${row("期末商品（製品）棚卸高",p.end)}${row("差引原価",p.cogs,1)}${row("差引金額（売上総利益）",p.gross,1)}
+  <tr><td colspan="2" class="sub">経費</td></tr>${exRows}${row("経費の計",p.exTotal,1)}${row("差引金額",p.pre,1)}${row("青色申告特別控除前の所得金額",p.pre,1)}${row("青色申告特別控除額",p.ded)}${row("所得金額",p.income,1)}</tbody></table>`}
+function monthTable(y){let h=`<h3 class="tt">月別売上（収入）金額及び仕入金額</h3><table><thead><tr><th>月</th><th class="r">売上（収入）金額</th><th class="r">仕入金額</th></tr></thead><tbody>`,ts=0,tp=0;
+  for(let m=1;m<=12;m++){const r=monthPl(`${y}-${pad(m)}`);ts+=r.s;tp+=r.p;h+=`<tr><td>${m}月</td><td class="r num">${yen(r.s)}</td><td class="r num">${yen(r.p)}</td></tr>`}
+  return h+`<tr><td><b>計</b></td><td class="r num"><b>${yen(ts)}</b></td><td class="r num"><b>${yen(tp)}</b></td></tr></tbody></table>`}
+function bsTable(y){const b=bs(y),v=(o,k)=>o[k]||0;
+  const A=[["現金","現金"],["その他の預金（普通預金）","普通預金"],["売掛金","売掛金"],["棚卸資産（商品）","商品"]];
+  const aS=sum(A.map(([,k])=>v(b.s,k))),aE=sum(A.map(([,k])=>v(b.e,k)))+b.o.kashi;
+  const lS=-v(b.s,"未払金"),lE=-v(b.e,"未払金");
+  const rS=lS+b.cap,rE=lE+b.o.kari+b.cap+b.p.pre;const ok=Math.abs(aE-rE)<1&&Math.abs(aS-rS)<1;
+  const tr=(n,s,e)=>`<tr><td>${n}</td><td class="r num">${s===null?"":yen(s)}</td><td class="r num">${yen(e)}</td></tr>`;
+  return `<h3 class="tt">貸借対照表（${y}年12月31日現在）</h3><div class="bs"><table><thead><tr><th>資産の部</th><th class="r">1月1日（期首）</th><th class="r">12月31日（期末）</th></tr></thead><tbody>
+   ${A.map(([n,k])=>tr(n,v(b.s,k),v(b.e,k))).join("")}${tr("事業主貸",null,b.o.kashi)}<tr><td><b>合計</b></td><td class="r num"><b>${yen(aS)}</b></td><td class="r num"><b>${yen(aE)}</b></td></tr></tbody></table>
+   <table><thead><tr><th>負債・資本の部</th><th class="r">1月1日（期首）</th><th class="r">12月31日（期末）</th></tr></thead><tbody>
+   ${tr("未払金",lS,lE)}${tr("事業主借",null,b.o.kari)}${tr("元入金",b.cap,b.cap)}${tr("青色申告特別控除前の所得金額",null,b.p.pre)}<tr><td><b>合計</b></td><td class="r num"><b>${yen(rS)}</b></td><td class="r num"><b>${yen(rE)}</b></td></tr></tbody></table></div>
+   <p class="check ${ok?"ok":"ng"}">${ok?"✓ 貸借が一致しています":"⚠ 貸借が一致していません。口座の期首残高や取引の入力を確認してください。"}</p>`}
+function taxSummary(y){const p=pl(y),inc=S.incomes.filter(e=>yearOf(e.date)===String(y)),kb=k=>sum(inc.filter(e=>(S.config.sources.find(s=>s.name===e.source)||{}).kubun===k).map(e=>num(e.amount)));
+  const iv=k=>sum(S.invest.filter(x=>yearOf(x.date)===String(y)&&x.cat===k).map(x=>num(x.pnl)));
+  const r=(a,b,c)=>`<tr><td>${a}</td><td class="r num">${yen(b)}</td><td style="white-space:normal;min-width:200px" class="hint">${c}</td></tr>`;
+  return `<table><thead><tr><th>所得の種類</th><th class="r">金額</th><th>どこに入れるか</th></tr></thead><tbody>
+   ${r("事業所得（営業等）",p.income,"青色申告決算書から自動で入ります（控除後）")}
+   ${r("給与（家計の収入）",kb("給与"),"源泉徴収票の金額を入れます")}
+   ${r("雑所得（家計の収入）",kb("雑所得"),"雑所得（業務・その他）")}
+   ${r("暗号資産",iv("crypto"),"雑所得（その他）")}
+   ${r("FX・CFD",iv("fx"),"先物取引に係る雑所得等（分離課税）")}
+   ${r("株式（源泉なし・一般口座）",iv("kabu"),"株式等の譲渡所得（分離課税）")}
+   ${r("株式（特定口座・源泉あり）",iv("kabu_g"),"申告しなくてもよい（損失の通算・繰越をするなら申告）")}</tbody></table>
+   <h3 class="tt">e-Tax（確定申告書等作成コーナー）での入れ方</h3>
+   <ol class="steps"><li>この画面の「決算書の集計をPDFに」で集計を保存します。</li><li>国税庁の「確定申告書等作成コーナー」で、「決算書・収支内訳書」→「青色申告決算書（一般用）」を選びます。</li><li>PDFの「損益計算書」「月別売上・仕入」「貸借対照表」の数字を、同じ名前の欄に書き写します。</li><li>続けて所得税の申告書に進み、上の表のほかの所得や控除（社会保険料・医療費など）を入れて、マイナンバーカードでe-Tax送信します。</li></ol>
+   <p class="hint" style="margin:0">このアプリの数字は帳簿からの集計です。減価償却（10万円以上の備品など）や家族への給与は、まだこのアプリでは計算していないので、ある場合は作成コーナーで追加してください。迷ったら税務署・税理士に確認してください。</p>`}
+function journalTable(js){return `<table class="jn"><thead><tr><th>日付</th><th>借方</th><th class="r">金額</th><th>貸方</th><th class="r">金額</th><th>摘要</th></tr></thead><tbody>${js.map(e=>{const d=e.lines.filter(l=>l.side==="D"),c=e.lines.filter(l=>l.side==="C"),n=Math.max(d.length,c.length);let h="";
+  for(let i=0;i<n;i++){const a=d[i],b=c[i];h+=`<tr${i?' class="cont"':""}><td class="num">${i?"":e.date.slice(5).replace("-","/")}</td><td>${a?esc(a.acc)+(a.w?`<small>（${esc(wallet(a.w)?.name||"")}）</small>`:""):""}</td><td class="r num">${a?a.amt.toLocaleString("ja-JP"):""}</td><td>${b?esc(b.acc)+(b.w?`<small>（${esc(wallet(b.w)?.name||"")}）</small>`:""):""}</td><td class="r num">${b?b.amt.toLocaleString("ja-JP"):""}</td><td>${i?"":esc(e.memo)}</td></tr>`}return h}).join("")}</tbody></table>`}
+
+/* ---------- PDF（印刷）とCSV ---------- */
+function ledgerHtml(y){const js=journals(),accs=new Set();js.filter(e=>inYear(e,y)).forEach(e=>e.lines.forEach(l=>accs.add(l.acc)));
+  const order=["現金","普通預金","その他の預金","売掛金","商品","仮払金","事業主貸","未払金","事業主借","元入金","売上高","仕入高",...PL_ORDER];
+  const list=[...accs].sort((a,b)=>(order.indexOf(a)+1||99)-(order.indexOf(b)+1||99));
+  const sy=+yearOf(B().startDate);
+  return list.map(acc=>{const credit=["未払金","事業主借","元入金","売上高"].includes(acc);let bal=0;
+    if(REAL.includes(acc)&&y>sy){const b=balances(`${y-1}-12-31`,true).acc[acc]||0;bal=credit?-b:b}
+    if(acc==="元入金"&&y>sy)bal=capitalStart(y);
+    let rows=bal?`<tr><td>1/1</td><td>前期繰越</td><td></td><td></td><td class="r">${bal.toLocaleString("ja-JP")}</td></tr>`:"";
+    for(const e of js){if(!inYear(e,y))continue;for(const l of e.lines){if(l.acc!==acc)continue;const opp=e.lines.filter(x=>x.side!==l.side);const o=opp.length===1?opp[0].acc:"諸口";
+      bal+=(l.side==="D")!==credit?l.amt:-l.amt;rows+=`<tr><td>${e.date.slice(5).replace("-","/")}</td><td>${esc(o)}　${esc(e.memo)}${l.w?`（${esc(wallet(l.w)?.name||"")}）`:""}</td><td class="r">${l.side==="D"?l.amt.toLocaleString("ja-JP"):""}</td><td class="r">${l.side==="C"?l.amt.toLocaleString("ja-JP"):""}</td><td class="r">${bal.toLocaleString("ja-JP")}</td></tr>`}}
+    return `<h2>${esc(acc)}</h2><table><thead><tr><th style="width:12%">日付</th><th>相手科目・摘要</th><th class="r" style="width:13%">借方</th><th class="r" style="width:13%">貸方</th><th class="r" style="width:14%">残高</th></tr></thead><tbody>${rows}</tbody></table>`}).join("")}
+function printReport(kind){const y=+S.month.slice(0,4),pa=$("printArea"),head=t=>`<header class="ph"><h1>${t}</h1><div>令和${reiwa(y)}年分（${y}年1月1日〜12月31日）　作成日 ${todayStr.replace(/-/g,"/")}</div></header>`;
+  const foot=`<p class="pf">このアプリの帳簿から作った転記用の集計です。提出用の様式ではありません。確定申告書等作成コーナーなどで、同じ名前の欄に書き写してください。</p>`;
+  if(kind==="kessan")pa.innerHTML=`<section class="pg">${head("青色申告決算書（一般用）転記用集計")}${plTable(y)}${foot}</section><section class="pg">${head("月別売上・仕入／貸借対照表")}${monthTable(y)}${bsTable(y)}</section><section>${head("確定申告のまとめ")}${taxSummary(y)}<h3 class="tt">投資の区分ごとの損益</h3>${RENDERtoString("inv-sum")}</section>`;
+  else if(kind==="journal")pa.innerHTML=`${head("仕訳帳")}${journalTable(journals().filter(e=>inYear(e,y)))}`;
+  else pa.innerHTML=`${head("総勘定元帳")}${ledgerHtml(y)}`;
+  setTimeout(()=>{try{window.print()}catch(e){toast("印刷画面を開けませんでした。Safariで開いて試してください")}},50);
+}
+function RENDERtoString(id){const d=document.createElement("div");d.id=id;const tmp=document.createElement("div");RENDER[id](d);return d.innerHTML}
+function downloadCsv(name,rows){const csv="﻿"+rows.map(r=>r.map(v=>{const s=String(v??"");return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s}).join(",")).join("\r\n");
+  const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000)}
+document.addEventListener("click",e=>{const p=e.target.closest("[data-print]");if(p)printReport(p.dataset.print);const g=e.target.closest("[data-goto]");if(g)location.hash=g.dataset.goto});
+$("jnCsv").addEventListener("click",()=>{const y=+S.month.slice(0,4),rows=[["日付","借方科目","借方補助","借方金額","貸方科目","貸方補助","貸方金額","摘要"]];
+  for(const e of journals().filter(e=>inYear(e,y))){const d=e.lines.filter(l=>l.side==="D"),c=e.lines.filter(l=>l.side==="C");for(let i=0;i<Math.max(d.length,c.length);i++){const a=d[i],b=c[i];rows.push([e.date,a?.acc||"",a?.w?wallet(a.w)?.name||"":"",a?.amt??"",b?.acc||"",b?.w?wallet(b.w)?.name||"":"",b?.amt??"",e.memo])}}
+  downloadCsv(`仕訳帳_${y}.csv`,rows)});
+
+/* ---------- 入力 ---------- */
+$("bzKinds").addEventListener("click",e=>{const b=e.target.closest("[data-kind]");if(!b)return;bizKind=b.dataset.kind;syncBizForm()});
+["bzAmt","bzFee","bzShip"].forEach(id=>$(id).addEventListener("input",bzPreview));
+["bzCurAmt","bzRate"].forEach(id=>$(id).addEventListener("input",()=>{const a=parseFloat($("bzCurAmt").value),r=parseFloat($("bzRate").value);if(a>0&&r>0){$("bzAmt").value=Math.round(a*r).toLocaleString("ja-JP");bzPreview()}}));
+$("bzForm").addEventListener("submit",e=>{e.preventDefault();const a=num($("bzAmt").value);if(a<=0){toast("金額を入れてください");return}
+  const w=$("bzWallet").value;if(!w){toast("先に「口座・資産」タブで事業用の口座を登録してください");return}
+  if(bizKind==="transfer"&&$("bzTo").value===w){toast("出金元と入金先が同じです");return}
+  const r={kind:bizKind,date:$("bzDate").value||todayStr,amount:a,wallet:w,memo:$("bzMemo").value.trim(),ts:Date.now()};
+  if(bizKind==="sale"||bizKind==="purchase"||bizKind==="expense")r.partner=$("bzPartner").value.trim();
+  if(bizKind==="sale"||bizKind==="purchase")r.item=$("bzItem").value.trim();
+  if(bizKind==="sale"){r.fee=num($("bzFee").value);r.ship=num($("bzShip").value);if($("bzCur").value&&parseFloat($("bzCurAmt").value)>0){r.cur=$("bzCur").value;r.curAmt=$("bzCurAmt").value;r.rate=$("bzRate").value}}
+  if(bizKind==="expense")r.account=$("bzAcc").value;
+  if(bizKind==="transfer")r.toWallet=$("bzTo").value;
+  addDoc("biz",r);["bzAmt","bzFee","bzShip","bzItem","bzMemo","bzCurAmt"].forEach(id=>$(id).value="");bzPreview();toast(`${KIND[bizKind]}を記録しました`);
+  if(r.date.slice(0,7)!==S.month){S.month=r.date.slice(0,7);renderAll()}});
+$("walForm").addEventListener("submit",e=>{e.preventDefault();const n=$("wlName").value.trim();if(!n)return;const t=$("wlType").value;
+  B().wallets.push({id:"w-"+newId().slice(0,8),name:n,type:t,biz:$("wlBiz").value==="1"&&t!=="invest",opening:0});$("wlName").value="";saveConfig();renderAll();toast("口座を追加しました")});
+$("snapForm").addEventListener("submit",e=>{e.preventDefault();const w=$("snWallet").value;if(!w){toast("先に個人用・証券口座を登録してください");return}
+  addDoc("snaps",{date:$("snDate").value||todayStr,wallet:w,balance:num($("snBal").value),ts:Date.now()});$("snBal").value="";toast("残高を記録しました")});
+$("invForm").addEventListener("submit",e=>{e.preventDefault();const v=num($("ivPnl").value);if(!$("ivPnl").value.trim()){toast("損益を入れてください");return}
+  addDoc("invest",{date:$("ivDate").value||todayStr,cat:$("ivCat").value,where:$("ivWhere").value.trim(),pnl:v,memo:$("ivMemo").value.trim(),ts:Date.now()});$("ivPnl").value="";$("ivMemo").value="";toast("投資の損益を記録しました")});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-bact]");if(!b)return;const a=b.dataset.bact;
+  if(a==="delBiz")delDoc("biz",b.dataset.id);else if(a==="delSnap")delDoc("snaps",b.dataset.id);else if(a==="delInv")delDoc("invest",b.dataset.id);
+  else if(a==="delWal"){const i=+b.dataset.i,w=B().wallets[i];if(!w)return;const used=S.biz.some(r=>r.wallet===w.id||r.toWallet===w.id)||S.snaps.some(s=>s.wallet===w.id);
+    if(used&&b.dataset.confirm!=="1"){b.dataset.confirm="1";b.textContent="記録があります。もう一度押すと削除";return}B().wallets.splice(i,1);saveConfig();renderAll()}});
+document.addEventListener("change",e=>{const t=e.target,d=t.dataset;
+  if(d.wf){const w=B().wallets[+d.i];if(!w)return;w[d.wf]=d.wf==="opening"?num(t.value):t.value;saveConfig();renderAll();return}
+  if(t.id==="invOpen"){B().openingInventory=num(t.value);saveConfig();renderAll()}
+  else if(t.id==="invEnd"){const y=S.month.slice(0,4);B().inventory=B().inventory||{};B().inventory[y]={end:num(t.value)};saveConfig();renderAll()}
+  else if(t.id==="bsStart"&&t.value){B().startDate=t.value;saveConfig();renderAll()}
+  else if(t.id==="bsBlue"){B().blue=num(t.value);saveConfig();renderAll()}});
+
+/* ---------- タブ ---------- */
+const VIEWS=["kakei","jigyo","shisan","toshi","kessan"];
+function showView(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"kakei";
+  document.querySelectorAll(".view").forEach(el=>el.hidden=el.dataset.view!==v);
+  document.querySelectorAll("#tabs [data-tab]").forEach(b=>{const on=b.dataset.tab===v;b.classList.toggle("on",on);b.setAttribute("aria-selected",String(on))})}
+document.getElementById("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b){location.hash=b.dataset.tab}});
+window.addEventListener("hashchange",showView);
+showView();
+["bzDate","snDate","ivDate"].forEach(id=>$(id).value=todayStr);
+document.querySelectorAll(".view [data-chars]").forEach(el=>{if(el.innerHTML)return;el.innerHTML=el.dataset.chars.split(",").map(s=>{const [lbl,col,v]=s.split(":");return `<div class="chara">${charaSVG(col,+v)}<span>${esc(lbl)}</span></div>`}).join("")});
+
 
 /* ---------- 初期化 ---------- */
 $("exDate").value=todayStr;$("inDate").value=todayStr;
