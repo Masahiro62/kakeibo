@@ -931,8 +931,11 @@ $("signupBtn").addEventListener("click",async()=>{
 $("logoutBtn").addEventListener("click",async()=>{if(sb)await sb.auth.signOut();location.reload()});
 
 async function boot(){
-  if(!window.supabase||!CFG.url||!CFG.anonKey||/xxxx/.test(CFG.url)){
-    showLogin("まだ設定が済んでいません。config.js に Supabase の URL と anon key を入れてください（手順書の手順2）。");
+  const why=!CFG.url||!CFG.anonKey||/xxxx/.test(CFG.url)||/ここに/.test(CFG.anonKey)
+    ?"【原因A】config.js がまだ初期状態です。URLとキーが入った新しい config.js を GitHub にアップロードし直してください。"
+    :!window.supabase?"【原因B】Supabase の部品を読み込めませんでした。通信状況を確認するか、広告ブロック等をオフにして再読み込みしてください。":"";
+  if(why){
+    showLogin(why);
     $("loginForm").querySelectorAll("input,button").forEach(el=>el.disabled=true);
     setSync("未設定",true);return;
   }
