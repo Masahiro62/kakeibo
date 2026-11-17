@@ -54,6 +54,14 @@ img{max-width:100%}
 .login form{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:24px;display:grid;gap:12px;width:100%;max-width:360px}
 .login h2{margin:0;font-size:1.2rem}
 .login .btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.login .pkbox{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:24px;display:grid;gap:12px;width:100%;max-width:400px}
+.btn.pk{justify-self:stretch;padding:12px 20px;font-size:1rem}
+.login details{border-top:1px dashed var(--line);padding-top:10px}
+.login details[open]{display:grid;gap:10px}
+.login details > summary{font-weight:500;color:var(--sub);font-size:.82rem}
+.pkitem{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.pkitem:last-child{border-bottom:0}
+.pkitem small{display:block;color:var(--sub);font-size:.72rem}
 .who{font-size:.75rem;color:var(--sub);display:flex;gap:6px;align-items:center}
 [hidden]{display:none!important}
 body{
@@ -231,26 +239,41 @@ table.jn tr.cont td{border-top:0}
 }
 </style>
 <script src="config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.108.2/dist/umd/supabase.min.js"></script>
 </head>
 <body>
 <div class="login" id="login" hidden>
   <form id="loginForm" autocomplete="on">
     <h2>家計簿（経費込）</h2>
-    <p class="hint" id="loginMsg" style="margin:0">メールアドレスとパスワードでログインします。PCとスマホで同じアカウントを使うと、データが同期されます。</p>
-    <label class="f">メールアドレス<input type="email" id="lgEmail" autocomplete="email" required></label>
-    <label class="f">パスワード（6文字以上）<input type="password" id="lgPass" autocomplete="current-password" minlength="6" required></label>
-    <div class="btns">
-      <button type="button" class="btn ghost" id="signupBtn">新規登録</button>
-      <button type="submit" class="btn">ログイン</button>
-    </div>
+    <p class="hint" id="loginMsg" style="margin:0">パスキー（Face ID・Touch ID）でログインします。MacとiPhoneで同じアカウントを使うと、データが同期されます。</p>
+    <button type="button" class="btn pk" id="pkLoginBtn">🔑 パスキーでログイン</button>
+    <details id="pwBox">
+      <summary>メールアドレスとパスワードでログイン</summary>
+      <label class="f">メールアドレス<input type="email" id="lgEmail" autocomplete="username" required></label>
+      <label class="f">パスワード（6文字以上）<input type="password" id="lgPass" autocomplete="current-password" minlength="6" required></label>
+      <div class="btns">
+        <button type="button" class="btn ghost" id="signupBtn" hidden>新規登録</button>
+        <button type="submit" class="btn">ログイン</button>
+      </div>
+    </details>
   </form>
+</div>
+<div class="login" id="pkPanel" hidden>
+  <div class="pkbox" role="dialog" aria-labelledby="pkTitle">
+    <h2 id="pkTitle" style="margin:0;font-size:1.15rem">パスキーの管理</h2>
+    <p class="hint" id="pkMsg" style="margin:0">パスキーを追加すると、次からFace IDやTouch IDだけでログインできます。iCloudキーチェーンを使っていれば、Macで追加したパスキーはiPhoneでも使えます。</p>
+    <div id="pkList"></div>
+    <div class="btns">
+      <button type="button" class="btn ghost" id="pkClose">閉じる</button>
+      <button type="button" class="btn" id="pkAdd">このデバイスでパスキーを追加</button>
+    </div>
+  </div>
 </div>
 <div class="wrap">
   <div class="top">
     <h1>家計簿（経費込）</h1>
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-      <span class="who"><span id="who"></span><button class="link" id="logoutBtn" type="button" hidden>ログアウト</button></span>
+      <span class="who"><span id="who"></span><button class="link" id="pkOpen" type="button" hidden>🔑 パスキー</button><button class="link" id="logoutBtn" type="button" hidden>ログアウト</button></span>
       <span class="sync" id="sync">読み込み中…</span>
       <div class="monthnav">
         <button class="iconbtn" id="prevM" aria-label="前の月">‹</button>
@@ -1464,7 +1487,7 @@ renderAll();applyCatDefaults();
 function showLogin(msg){$("login").hidden=false;if(msg)$("loginMsg").textContent=msg}
 async function start(user){
   if(uid===user.id)return;
-  uid=user.id;$("login").hidden=true;$("who").textContent=user.email||"";$("logoutBtn").hidden=false;
+  uid=user.id;$("login").hidden=true;$("who").textContent=user.email||"";$("logoutBtn").hidden=false;$("pkOpen").hidden=false;
   setSync("読み込み中…");
   try{await loadAll();setSync("同期済み")}catch(e){handleErr(e)}
   subscribe();
@@ -1479,8 +1502,53 @@ $("loginForm").addEventListener("submit",async e=>{
   $("loginMsg").textContent="ログインしています…";
   const {data,error}=await sb.auth.signInWithPassword({email:$("lgEmail").value.trim(),password:$("lgPass").value});
   if(error){$("loginMsg").textContent=/Invalid login/i.test(error.message)?"メールアドレスかパスワードが違います。":/confirm/i.test(error.message)?"メールの確認がまだです。届いたメールのリンクを開いてください。":"ログインできませんでした："+error.message;return}
-  start(data.user);
+  await start(data.user);
+  suggestPasskey();
 });
+/* ---------- パスキー ---------- */
+const pkOK=()=>!!(window.PublicKeyCredential&&sb&&sb.auth&&typeof sb.auth.signInWithPasskey==="function");
+function pkErr(e){const t=String((e&&(e.code||""))+" "+(e&&(e.name||""))+" "+(e&&(e.message||""))||"");
+  if(/passkey_disabled/i.test(t))return "Supabaseでパスキーがまだ有効になっていません（手順書の「パスキーの設定」を参照）。";
+  if(/NotAllowed|cancel|abort|timed out/i.test(t))return "キャンセルされたか、このアカウントのパスキーがまだありません。初めての場合は、メールアドレスとパスワードでログインしてからパスキーを追加してください。";
+  if(/too_many_passkeys/i.test(t))return "登録できるパスキーの数の上限です。使っていないものを削除してください。";
+  if(/verification_failed|origin|relying|rp_id|SecurityError/i.test(t))return "パスキーを確認できませんでした。SupabaseのパスキーのRelying Party IDとOriginsが、家計簿のアドレスと合っているか確認してください。";
+  if(/challenge_expired/i.test(t))return "時間切れになりました。もう一度お試しください。";
+  if(/email_not_confirmed/i.test(t))return "メールの確認がまだ済んでいないアカウントです。";
+  return "うまくいきませんでした："+((e&&e.message)||t)}
+$("pkLoginBtn").addEventListener("click",async()=>{
+  if(!sb)return;
+  if(!pkOK()){$("loginMsg").textContent="このブラウザではパスキーを使えません。メールアドレスとパスワードでログインしてください。";$("pwBox").open=true;return}
+  $("loginMsg").textContent="パスキーを確認しています…";
+  try{const {data,error}=await sb.auth.signInWithPasskey();if(error)throw error;$("loginMsg").textContent="";start(data.user)}
+  catch(e){$("loginMsg").textContent=pkErr(e);$("pwBox").open=true}
+});
+function fmtDate(s){if(!s)return "—";const d=new Date(s);return isNaN(d)?"—":`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`}
+async function pkRender(){
+  const box=$("pkList");box.innerHTML='<div class="hint">読み込み中…</div>';
+  try{const {data,error}=await sb.auth.passkey.list();if(error)throw error;const list=Array.isArray(data)?data:(data&&data.passkeys)||[];
+    box.innerHTML=list.length?list.map(p=>`<div class="pkitem"><span>${esc(p.friendly_name||"パスキー")}<small>登録 ${fmtDate(p.created_at)}・最後に使用 ${fmtDate(p.last_used_at)}</small></span><button class="link" data-pkdel="${esc(p.id)}">削除</button></div>`).join("")
+      :'<div class="empty">まだパスキーはありません。</div>';
+    return list;
+  }catch(e){box.innerHTML=`<div class="hint">${esc(pkErr(e))}</div>`;return null}
+}
+async function openPk(msg){if(!sb||!uid)return;$("pkPanel").hidden=false;if(msg)$("pkMsg").textContent=msg;
+  if(!pkOK()){$("pkAdd").disabled=true;$("pkMsg").textContent="このブラウザではパスキーを使えません。最新のSafariかChromeで開いてください。"}
+  await pkRender()}
+async function suggestPasskey(){
+  if(!pkOK())return;
+  try{const {data}=await sb.auth.passkey.list();const list=Array.isArray(data)?data:(data&&data.passkeys)||[];
+    if(!list.length)openPk("ログインできました。パスキーを追加すると、次からFace IDやTouch IDだけでログインできます。")}catch(e){}
+}
+$("pkOpen").addEventListener("click",()=>openPk());
+$("pkClose").addEventListener("click",()=>{$("pkPanel").hidden=true});
+$("pkAdd").addEventListener("click",async()=>{
+  $("pkMsg").textContent="パスキーを登録しています…";
+  try{const {error}=await sb.auth.registerPasskey();if(error)throw error;$("pkMsg").textContent="パスキーを追加しました。次からは「パスキーでログイン」を押すだけです。";toast("パスキーを追加しました");pkRender()}
+  catch(e){$("pkMsg").textContent=pkErr(e)}
+});
+$("pkList").addEventListener("click",async e=>{const b=e.target.closest("[data-pkdel]");if(!b)return;
+  if(b.dataset.confirm!=="1"){b.dataset.confirm="1";b.textContent="もう一度押すと削除";return}
+  try{const {error}=await sb.auth.passkey.delete({passkeyId:b.dataset.pkdel});if(error)throw error;toast("パスキーを削除しました");pkRender()}catch(err){$("pkMsg").textContent=pkErr(err)}});
 $("signupBtn").addEventListener("click",async()=>{
   if(!sb)return;const email=$("lgEmail").value.trim(),password=$("lgPass").value;
   if(!email||password.length<6){$("loginMsg").textContent="メールアドレスと6文字以上のパスワードを入れてから押してください。";return}
@@ -1498,10 +1566,11 @@ async function boot(){
     :!window.supabase?"【原因B】Supabase の部品を読み込めませんでした。通信状況を確認するか、広告ブロック等をオフにして再読み込みしてください。":"";
   if(why){
     showLogin(why);
-    $("loginForm").querySelectorAll("input,button").forEach(el=>el.disabled=true);
+    $("loginForm").querySelectorAll("input,button").forEach(el=>el.disabled=true);$("pwBox").open=true;
     setSync("未設定",true);return;
   }
-  sb=window.supabase.createClient(CFG.url,CFG.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  sb=window.supabase.createClient(CFG.url,CFG.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,experimental:{passkey:true}}});
+  if(!pkOK()){$("pkLoginBtn").hidden=true;$("pwBox").open=true;$("loginMsg").textContent="メールアドレスとパスワードでログインします（このブラウザではパスキーを使えません）。"}
   const {data:{session}}=await sb.auth.getSession();
   if(session)start(session.user);else{showLogin();setSync("未ログイン")}
   sb.auth.onAuthStateChange((ev,s)=>{if(s&&s.user&&(ev==="SIGNED_IN"||ev==="INITIAL_SESSION"))start(s.user)});
