@@ -729,12 +729,12 @@ table.jn tr.cont td{border-top:0}
 /* ---------- 定数 ---------- */
 const ACCOUNTS=["対象外","水道光熱費","通信費","消耗品費","会議費","新聞図書費","旅費交通費","接待交際費","地代家賃","広告宣伝費","荷造運賃","支払手数料","仕入高","外注工賃","研修費","租税公課","損害保険料","修繕費","福利厚生費","利子割引料","雑費"];
 const KUBUN=["事業の収入","給与","雑所得","対象外"];
-const DEFAULT_CATS=[["食費","対象外",100,false],["電気","水道光熱費",30,true],["ガス","対象外",100,false],["水道","対象外",100,false],["携帯","通信費",50,true],["日用品","消耗品費",100,false],["子ども","対象外",100,false],["カフェ代","会議費",100,false],["本代","新聞図書費",100,false],["ガソリン","旅費交通費",50,true],["美容代","対象外",100,false],["医療","対象外",100,false],["交際費","対象外",100,false],["その他","対象外",100,false]];
+const DEFAULT_CATS=[["食費","対象外",100,false],["電気","水道光熱費",30,true],["ガス","対象外",100,false],["水道","対象外",100,false],["携帯","通信費",50,true],["日用品","消耗品費",100,false],["子ども","対象外",100,false],["カフェ代","会議費",100,false],["本代","新聞図書費",100,false],["ガソリン","旅費交通費",50,true],["交通費","旅費交通費",100,false],["美容代","対象外",100,false],["医療","対象外",100,false],["交際費","対象外",100,false],["その他","対象外",100,false]];
 function defaultConfig(){return{
   overallBudget:0,
   categories:DEFAULT_CATS.map(([name,account,ratio,auto])=>({name,account,ratio,auto,budget:0,memo:""})),
   sources:[{name:"本業",kubun:"事業の収入"},{name:"副業",kubun:"雑所得"},{name:"手当",kubun:"対象外"},{name:"その他",kubun:"対象外"}],
-  fixed:[],goals:[],fixedDone:{},reflections:{},biz:defaultBiz()
+  fixed:[],goals:[],fixedDone:{},reflections:{},biz:defaultBiz(),migrations:{kotsuhi:1}
 };}
 
 /* ---------- 状態 ---------- */
@@ -822,8 +822,18 @@ function rebuild(){
     else if(r.col==="config"&&r.id==="main")cfg=r.data;
   }
   S.expenses=exp;S.incomes=inc;S.yearly=yr;S.biz=bz;S.invest=iv;S.snaps=sn;
-  if(cfg){S.config=Object.assign(defaultConfig(),clone(cfg));S.config.biz=Object.assign(defaultBiz(),S.config.biz||{})}
+  if(cfg){S.config=Object.assign(defaultConfig(),clone(cfg));S.config.biz=Object.assign(defaultBiz(),S.config.biz||{});migrateConfig(cfg)}
   renderAll();
+}
+/* 保存済みの設定に、あとから増やした項目を1回だけ足す */
+function migrateConfig(raw){
+  const done=Object.assign({},raw.migrations||{});if(done.kotsuhi)return;
+  done.kotsuhi=1;S.config.migrations=done;
+  if(!S.config.categories.some(c=>c.name==="交通費")){
+    const i=S.config.categories.findIndex(c=>c.name==="ガソリン");
+    S.config.categories.splice(i>=0?i+1:S.config.categories.length,0,{name:"交通費",account:"旅費交通費",ratio:100,auto:false,budget:0,memo:""});
+  }
+  saveConfig();
 }
 async function upsertRow(col,id,data){
   const {error}=await sb.from("kb_docs").upsert({user_id:uid,col,id,data,updated_at:new Date().toISOString()});
