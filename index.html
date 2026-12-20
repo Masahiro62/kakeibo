@@ -197,6 +197,26 @@ details[open] > summary::before{content:"▾ "}
   .item .ctl{grid-column:2 / -1;flex-direction:row;justify-content:flex-end;gap:10px}
   .tri{grid-template-columns:minmax(0,1fr)}
 }
+
+/* キャラクターの動き */
+.chara svg{animation:kb-float 3.2s ease-in-out infinite;transform-origin:50% 100%;cursor:pointer}
+.charas .chara:nth-child(2) svg{animation-delay:-1.6s}
+.chara svg .eyes,.office .eyes{transform-box:fill-box;transform-origin:center;animation:kb-blink 5.5s infinite}
+.charas .chara:nth-child(2) svg .eyes{animation-delay:-2.3s}
+.chara svg .prop{transform-box:fill-box;transform-origin:50% 100%;animation:kb-wiggle 2.6s ease-in-out infinite}
+.office .boss{transform-box:fill-box;transform-origin:50% 100%;animation:kb-sway 4s ease-in-out infinite}
+.office .clasp{transform-box:fill-box;transform-origin:50% 100%;animation:kb-bob 1.6s ease-in-out infinite}
+.office .dropcoin{opacity:0}
+.office.drop .dropcoin{animation:kb-drop .9s cubic-bezier(.5,0,.75,0) 1}
+.chara.jump svg{animation:kb-jump .6s ease-out 1}
+@keyframes kb-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@keyframes kb-blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes kb-wiggle{0%,100%{transform:rotate(0)}50%{transform:rotate(-6deg)}}
+@keyframes kb-sway{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+@keyframes kb-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1px)}}
+@keyframes kb-jump{0%{transform:translateY(0) scale(1)}30%{transform:translateY(-9px) scale(1.04,.96)}60%{transform:translateY(0) scale(1.06,.92)}80%{transform:translateY(-2px)}100%{transform:translateY(0)}}
+@keyframes kb-drop{0%{opacity:1;transform:translateY(-70px)}85%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(0)}}
+@media (prefers-reduced-motion:reduce){.chara svg,.chara svg .eyes,.chara svg .prop,.office .boss,.office .clasp,.office .eyes,.office.drop .dropcoin{animation:none!important}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
 .tabs{display:flex;gap:6px;overflow-x:auto;padding:2px;scrollbar-width:none}
@@ -319,7 +339,7 @@ table.jn tr.cont td{border-top:0}
           <line x1="228" y1="24" x2="228" y2="86" stroke="#ffffff" stroke-width="3"/><line x1="190" y1="55" x2="266" y2="55" stroke="#ffffff" stroke-width="3"/>
           <path d="M182 18 h10 v78 h-10 z" fill="#f3a9bf"/><path d="M264 18 h10 v78 h-10 z" fill="#f3a9bf"/>
           <!-- 社長（ガマ社長） -->
-          <g transform="translate(122 60) scale(1.45)"><path d="M5.5 22 q0-8 14.5-8 q14.5 0 14.5 8 l1.8 15 q0 9 -16.3 9 q-16.3 0 -16.3-9z" fill="#d9577c"/><g fill="#f6c4d2" opacity=".9"><circle cx="10" cy="30" r="1.1"/><circle cx="30" cy="30" r="1.1"/><circle cx="12" cy="40" r="1.1"/><circle cx="28" cy="40" r="1.1"/><circle cx="20" cy="43" r="1.1"/><circle cx="7.5" cy="36" r="1"/><circle cx="32.5" cy="36" r="1"/></g><path d="M4.6 22.4 q0-9.6 15.4-9.6 q15.4 0 15.4 9.6" stroke="#e2b64a" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M4.6 22.4 q0-9.6 15.4-9.6 q15.4 0 15.4 9.6" stroke="#fff3c4" stroke-width=".8" fill="none" stroke-linecap="round" opacity=".7"/><circle cx="17.4" cy="9.6" r="3" fill="#e2b64a"/><circle cx="22.6" cy="9.6" r="3" fill="#e2b64a"/><circle cx="16.6" cy="8.7" r=".9" fill="#fff3c4"/><circle cx="21.8" cy="8.7" r=".9" fill="#fff3c4"/><path d="M14 16.4 q6-3 12 0 l-1 2.2 q-5-2 -10 0z" fill="#f2c45a"/><text x="20" y="18.2" text-anchor="middle" font-size="3.2" font-weight="700" fill="#8a5a12" font-family="sans-serif">¥</text><circle cx="15.6" cy="27.5" r="1.8" fill="#3a2a24"/><circle cx="24.4" cy="27.5" r="1.8" fill="#3a2a24"/><circle cx="16.2" cy="26.8" r=".6" fill="#fff"/><circle cx="25" cy="26.8" r=".6" fill="#fff"/><ellipse cx="12.4" cy="30.9" rx="2" ry="1.2" fill="#f39ab2" opacity=".6"/><ellipse cx="27.6" cy="30.9" rx="2" ry="1.2" fill="#f39ab2" opacity=".6"/><path d="M18.2 31.1 q1.8 1.7 3.6 0" stroke="#3a2a24" stroke-width="1" fill="none" stroke-linecap="round"/><path d="M20 35.5 l-3.8-2.2 v4.4z M20 35.5 l3.8-2.2 v4.4z" fill="#3c4a5c"/><circle cx="20" cy="35.5" r="1.1" fill="#2b3644"/></g>
+          <g transform="translate(122 60) scale(1.45)"><g class="boss"><path d="M5.5 22 q0-8 14.5-8 q14.5 0 14.5 8 l1.8 15 q0 9 -16.3 9 q-16.3 0 -16.3-9z" fill="#d9577c"/><g fill="#f6c4d2" opacity=".9"><circle cx="10" cy="30" r="1.1"/><circle cx="30" cy="30" r="1.1"/><circle cx="12" cy="40" r="1.1"/><circle cx="28" cy="40" r="1.1"/><circle cx="20" cy="43" r="1.1"/><circle cx="7.5" cy="36" r="1"/><circle cx="32.5" cy="36" r="1"/></g><path d="M4.6 22.4 q0-9.6 15.4-9.6 q15.4 0 15.4 9.6" stroke="#e2b64a" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M4.6 22.4 q0-9.6 15.4-9.6 q15.4 0 15.4 9.6" stroke="#fff3c4" stroke-width=".8" fill="none" stroke-linecap="round" opacity=".7"/><g class="clasp"><circle cx="17.4" cy="9.6" r="3" fill="#e2b64a"/><circle cx="22.6" cy="9.6" r="3" fill="#e2b64a"/><circle cx="16.6" cy="8.7" r=".9" fill="#fff3c4"/><circle cx="21.8" cy="8.7" r=".9" fill="#fff3c4"/></g><path d="M14 16.4 q6-3 12 0 l-1 2.2 q-5-2 -10 0z" fill="#f2c45a"/><text x="20" y="18.2" text-anchor="middle" font-size="3.2" font-weight="700" fill="#8a5a12" font-family="sans-serif">¥</text><g class="eyes"><circle cx="15.6" cy="27.5" r="1.8" fill="#3a2a24"/><circle cx="24.4" cy="27.5" r="1.8" fill="#3a2a24"/><circle cx="16.2" cy="26.8" r=".6" fill="#fff"/><circle cx="25" cy="26.8" r=".6" fill="#fff"/></g><ellipse cx="12.4" cy="30.9" rx="2" ry="1.2" fill="#f39ab2" opacity=".6"/><ellipse cx="27.6" cy="30.9" rx="2" ry="1.2" fill="#f39ab2" opacity=".6"/><path d="M18.2 31.1 q1.8 1.7 3.6 0" stroke="#3a2a24" stroke-width="1" fill="none" stroke-linecap="round"/><path d="M20 35.5 l-3.8-2.2 v4.4z M20 35.5 l3.8-2.2 v4.4z" fill="#3c4a5c"/><circle cx="20" cy="35.5" r="1.1" fill="#2b3644"/></g></g>
           <!-- 机 -->
           <rect x="96" y="120" width="130" height="10" rx="2" fill="#b98258"/>
           <rect x="102" y="130" width="118" height="26" fill="#a8744f"/>
@@ -327,6 +347,7 @@ table.jn tr.cont td{border-top:0}
           <rect x="112" y="112" width="26" height="8" rx="1" fill="#ffffff" stroke="#ccb"/>
           <!-- 机の上の小判の山 -->
           <g stroke="#b8913a" stroke-width=".8"><ellipse cx="206" cy="117" rx="9" ry="2.8" fill="#ecc867"/><rect x="197" y="111" width="18" height="6" fill="#ecc867" stroke="none"/><ellipse cx="206" cy="111" rx="9" ry="2.8" fill="#f3d684"/><rect x="199" y="105" width="14" height="6" fill="#ecc867" stroke="none"/><ellipse cx="206" cy="105" rx="7" ry="2.2" fill="#f3d684"/><path d="M197 111 v6 M215 111 v6 M199 105 v6 M213 105 v6"/></g>
+          <g class="dropcoin" aria-hidden="true"><ellipse cx="206" cy="100" rx="6.5" ry="2.1" fill="#f3d684" stroke="#b8913a" stroke-width=".8"/></g>
           <!-- コイン社員（床の上） -->
           <g transform="translate(268 126) scale(.68)"><path d="M16 34 v8 M24 34 v8" stroke="#929ca7" stroke-width="1.8" stroke-linecap="round"/><ellipse cx="15.2" cy="43.6" rx="3" ry="1.8" fill="#6b5446"/><ellipse cx="24.8" cy="43.6" rx="3" ry="1.8" fill="#6b5446"/><circle cx="6.2" cy="27" r="2.4" fill="#d6dce2" stroke="#929ca7" stroke-width="1"/><circle cx="33.8" cy="27" r="2.4" fill="#d6dce2" stroke="#929ca7" stroke-width="1"/><circle cx="20" cy="21" r="13.4" fill="#d6dce2" stroke="#929ca7" stroke-width="2.2"/><circle cx="20" cy="21" r="10.6" fill="none" stroke="#929ca7" stroke-width=".7" stroke-dasharray="1.2 1.4" opacity=".7"/><circle cx="15.6" cy="20.5" r="1.8" fill="#3a2a24"/><circle cx="24.4" cy="20.5" r="1.8" fill="#3a2a24"/><circle cx="16.2" cy="19.8" r=".6" fill="#fff"/><circle cx="25" cy="19.8" r=".6" fill="#fff"/><ellipse cx="12.4" cy="23.9" rx="2" ry="1.2" fill="#f39ab2" opacity=".6"/><ellipse cx="27.6" cy="23.9" rx="2" ry="1.2" fill="#f39ab2" opacity=".6"/><path d="M18.2 24.1 q1.8 1.7 3.6 0" stroke="#3a2a24" stroke-width="1" fill="none" stroke-linecap="round"/><text x="20" y="31.4" text-anchor="middle" font-size="3.6" font-weight="700" fill="#5f6a76" font-family="sans-serif">100</text><rect x="27" y="27" width="10.5" height="13.5" rx=".8" fill="#fff" stroke="#b9a58e" stroke-width=".8" transform="rotate(8 32 33)"/><path d="M29.6 31.4h5.8 M29.4 34h5.8 M29.2 36.6h3.8" stroke="#b9b0a6" stroke-width=".8" transform="rotate(8 32 33)"/><rect x="33.2" y="25.6" width="2" height="4.4" rx="1" fill="none" stroke="#7d8790" stroke-width=".8" transform="rotate(8 32 33)"/></g>
           <g transform="translate(58 140) scale(.62)"><path d="M16 34 v8 M24 34 v8" stroke="#b0663a" stroke-width="1.8" stroke-linecap="round"/><ellipse cx="15.2" cy="43.6" rx="3" ry="1.8" fill="#6b5446"/><ellipse cx="24.8" cy="43.6" rx="3" ry="1.8" fill="#6b5446"/><circle cx="6.2" cy="27" r="2.4" fill="#e0935e" stroke="#b0663a" stroke-width="1"/><circle cx="33.8" cy="27" r="2.4" fill="#e0935e" stroke="#b0663a" stroke-width="1"/><circle cx="20" cy="21" r="13.4" fill="#e0935e" stroke="#b0663a" stroke-width="2.2"/><circle cx="20" cy="21" r="10.6" fill="none" stroke="#b0663a" stroke-width=".7" stroke-dasharray="1.2 1.4" opacity=".7"/><circle cx="15.6" cy="20.5" r="1.8" fill="#3a2a24"/><circle cx="24.4" cy="20.5" r="1.8" fill="#3a2a24"/><circle cx="16.2" cy="19.8" r=".6" fill="#fff"/><circle cx="25" cy="19.8" r=".6" fill="#fff"/><ellipse cx="12.4" cy="23.9" rx="2" ry="1.2" fill="#f39ab2" opacity=".6"/><ellipse cx="27.6" cy="23.9" rx="2" ry="1.2" fill="#f39ab2" opacity=".6"/><path d="M18.2 24.1 q1.8 1.7 3.6 0" stroke="#3a2a24" stroke-width="1" fill="none" stroke-linecap="round"/><text x="20" y="31.4" text-anchor="middle" font-size="4.4" font-weight="700" fill="#7a4220" font-family="sans-serif">10</text><rect x="26.5" y="30" width="12" height="10" rx="1" fill="#d9a46a" stroke="#a8743c" stroke-width=".8"/><path d="M26.5 33.5 h12 M32.5 30 v3.5" stroke="#a8743c" stroke-width=".8"/></g>
@@ -766,7 +787,7 @@ const COINS={
  c100:{face:"#d6dce2",rim:"#929ca7",num:"#5f6a76",n:"100",hole:false},
  c500:{face:"#ecc867",rim:"#b8913a",num:"#7d5c14",n:"500",hole:false}
 };
-const FACE=(y=21,glasses=false)=>`<circle cx="15.6" cy="${y}" r="1.8" fill="${INK}"/><circle cx="24.4" cy="${y}" r="1.8" fill="${INK}"/><circle cx="16.2" cy="${y-.7}" r=".6" fill="#fff"/><circle cx="25" cy="${y-.7}" r=".6" fill="#fff"/>`
+const FACE=(y=21,glasses=false)=>`<g class="eyes"><circle cx="15.6" cy="${y}" r="1.8" fill="${INK}"/><circle cx="24.4" cy="${y}" r="1.8" fill="${INK}"/><circle cx="16.2" cy="${y-.7}" r=".6" fill="#fff"/><circle cx="25" cy="${y-.7}" r=".6" fill="#fff"/></g>`
  +`<ellipse cx="12.4" cy="${y+3.4}" rx="2" ry="1.2" fill="#f39ab2" opacity=".6"/><ellipse cx="27.6" cy="${y+3.4}" rx="2" ry="1.2" fill="#f39ab2" opacity=".6"/>`
  +`<path d="M18.2 ${y+3.6} q1.8 1.7 3.6 0" stroke="${INK}" stroke-width="1" fill="none" stroke-linecap="round"/>`
  +(glasses?`<circle cx="15.6" cy="${y}" r="3.3" fill="none" stroke="${INK}" stroke-width=".9"/><circle cx="24.4" cy="${y}" r="3.3" fill="none" stroke="${INK}" stroke-width=".9"/><path d="M18.9 ${y} h2.2" stroke="${INK}" stroke-width=".9"/>`:"");
@@ -799,7 +820,7 @@ function coinSVG(type,prop){
    +`<circle cx="6.2" cy="27" r="2.4" fill="${c.face}" stroke="${c.rim}" stroke-width="1"/><circle cx="33.8" cy="27" r="2.4" fill="${c.face}" stroke="${c.rim}" stroke-width="1"/>`
    +disk+ring+(bino?"":FACE(20.5,glasses))+(bino?`<ellipse cx="12.4" cy="24" rx="2" ry="1.2" fill="#f39ab2" opacity=".6"/><ellipse cx="27.6" cy="24" rx="2" ry="1.2" fill="#f39ab2" opacity=".6"/><path d="M18.2 25.5 q1.8 1.7 3.6 0" stroke="${INK}" stroke-width="1" fill="none" stroke-linecap="round"/>`:"")
    +`<text x="20" y="31.4" text-anchor="middle" font-size="${c.n.length>2?3.6:4.4}" font-weight="700" fill="${c.num}" font-family="sans-serif">${c.n}</text>`
-   +(bino?PROPS.binoculars:p);
+   +`<g class="prop">${bino?PROPS.binoculars:p}</g>`;
 }
 /* ガマ社長：がま口の財布。口金が頭、留め玉が2つ */
 function gamaSVG(opts){const o=Object.assign({tie:true},opts||{});
@@ -807,7 +828,7 @@ function gamaSVG(opts){const o=Object.assign({tie:true},opts||{});
    +`<g fill="#f6c4d2" opacity=".9"><circle cx="10" cy="30" r="1.1"/><circle cx="30" cy="30" r="1.1"/><circle cx="12" cy="40" r="1.1"/><circle cx="28" cy="40" r="1.1"/><circle cx="20" cy="43" r="1.1"/><circle cx="7.5" cy="36" r="1"/><circle cx="32.5" cy="36" r="1"/></g>`
    +`<path d="M4.6 22.4 q0-9.6 15.4-9.6 q15.4 0 15.4 9.6" stroke="#e2b64a" stroke-width="2.6" fill="none" stroke-linecap="round"/>`
    +`<path d="M4.6 22.4 q0-9.6 15.4-9.6 q15.4 0 15.4 9.6" stroke="#fff3c4" stroke-width=".8" fill="none" stroke-linecap="round" opacity=".7"/>`
-   +`<circle cx="17.4" cy="9.6" r="3" fill="#e2b64a"/><circle cx="22.6" cy="9.6" r="3" fill="#e2b64a"/><circle cx="16.6" cy="8.7" r=".9" fill="#fff3c4"/><circle cx="21.8" cy="8.7" r=".9" fill="#fff3c4"/>`
+   +`<g class="clasp"><circle cx="17.4" cy="9.6" r="3" fill="#e2b64a"/><circle cx="22.6" cy="9.6" r="3" fill="#e2b64a"/><circle cx="16.6" cy="8.7" r=".9" fill="#fff3c4"/><circle cx="21.8" cy="8.7" r=".9" fill="#fff3c4"/></g>`
    +`<path d="M14 16.4 q6-3 12 0 l-1 2.2 q-5-2 -10 0z" fill="#f2c45a"/><text x="20" y="18.2" text-anchor="middle" font-size="3.2" font-weight="700" fill="#8a5a12" font-family="sans-serif">¥</text>`
    +FACE(27.5)
    +(o.tie?`<path d="M20 35.5 l-3.8-2.2 v4.4z M20 35.5 l3.8-2.2 v4.4z" fill="#3c4a5c"/><circle cx="20" cy="35.5" r="1.1" fill="#2b3644"/>`:"");
@@ -1539,6 +1560,12 @@ showView();
 document.querySelectorAll(".view [data-chars]").forEach(el=>{if(el.innerHTML)return;el.innerHTML=el.dataset.chars.split(",").map(s=>{const [lbl,an]=s.split(":");return `<div class="chara">${charaSVG(an)}<span>${esc(lbl)}</span></div>`}).join("")});
 
 
+
+/* ---------- キャラクターの動き ---------- */
+function jump(el){if(!el)return;el.classList.remove("jump");void el.offsetWidth;el.classList.add("jump");setTimeout(()=>el.classList.remove("jump"),650)}
+document.addEventListener("click",e=>{const c=e.target.closest(".chara");if(c)jump(c)});
+document.addEventListener("submit",e=>{const f=e.target;if(!f.checkValidity||!f.checkValidity())return;const d=f.closest(".dept");if(d)d.querySelectorAll(".chara").forEach((c,i)=>setTimeout(()=>jump(c),i*120));
+  const o=document.querySelector(".office");if(o&&(f.id==="expForm"||f.id==="incForm"||f.id==="bzForm"||f.id==="invForm")){o.classList.remove("drop");void o.offsetWidth;o.classList.add("drop");setTimeout(()=>o.classList.remove("drop"),950)}},true);
 /* ---------- 初期化 ---------- */
 $("exDate").value=todayStr;$("inDate").value=todayStr;
 renderAll();applyCatDefaults();
