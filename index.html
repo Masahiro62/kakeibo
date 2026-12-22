@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>家計簿（経費込）</title>
-<meta name="theme-color" content="#f3e8d6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#26211d" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f6f2e8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1f241d" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -16,34 +16,37 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap">
 <style>
-/* Layout: 方眼ノートの上に「社長室」と「部署」カードを並べる会社ごっこ家計簿 */
+/* Layout: 和紙（青海波）の上に「社長室」と「部署」カードを並べる会社ごっこ家計簿。差し色は抹茶、部署は和の色 */
 :root{
-  --bg:#f3e8d6; --grid:#e8dac3; --ink:#4a3a33; --sub:#8b7a70; --line:#eadfd2;
-  --panel:#fffaf4; --panel-2:#fffdf9; --field:#ffffff; --field-line:#e6d8cb;
-  --accent:#d9668c; --accent-ink:#ffffff; --minus:#c9365e; --plus:#3f9a6b;
-  --d-rec:#f9dbe6; --d-inc:#d6efe0; --d-bud:#fcefc4; --d-ref:#e6dcf6; --d-sav:#fde0cc;
-  --d-sta:#d8e7f6; --d-fix:#d4eee8; --d-yr:#ecdcf2; --d-acc:#dfecd6; --d-tax:#f9dcd7;
-  --kei:#fbe3ec; --kei-ink:#b2446b; --bar-in:#7cc59a; --bar-out:#e88aa8;
+  --bg:#f6f2e8; --grid:#e6e1d0; --ink:#2f3a2c; --sub:#7a8070; --line:#e4e0d2;
+  --panel:#ffffff; --panel-2:#fbfaf5; --field:#ffffff; --field-line:#d9d5c4;
+  --accent:#5f8a35; --accent-ink:#ffffff; --minus:#b8443a; --plus:#4f7f3a;
+  --d-rec:#f6dde3; --d-inc:#e2ecca; --d-bud:#f7e7b4; --d-ref:#e5e0f0; --d-sav:#f7dfcb;
+  --d-sta:#d5eaee; --d-fix:#d4e9d8; --d-yr:#f1dde6; --d-acc:#e5e6c6; --d-tax:#f5d8cf;
+  --kei:#e8efd6; --kei-ink:#4c6a26; --bar-in:#8fb36a; --bar-out:#d97a8a;
   --skin:#f6d7bf; --hair:#4b3426;
+  --pattern:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20'><g fill='%23f6f2e8' stroke='%23e2dcc8' stroke-width='1'><circle cx='20' cy='0' r='20'/><circle cx='20' cy='0' r='15'/><circle cx='20' cy='0' r='10'/><circle cx='20' cy='0' r='5'/><circle cx='0' cy='10' r='20'/><circle cx='0' cy='10' r='15'/><circle cx='0' cy='10' r='10'/><circle cx='0' cy='10' r='5'/><circle cx='40' cy='10' r='20'/><circle cx='40' cy='10' r='15'/><circle cx='40' cy='10' r='10'/><circle cx='40' cy='10' r='5'/><circle cx='20' cy='20' r='20'/><circle cx='20' cy='20' r='15'/><circle cx='20' cy='20' r='10'/><circle cx='20' cy='20' r='5'/></g></svg>");
   --f-body:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",system-ui,sans-serif;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#26211d; --grid:#2f2924; --ink:#f1e6da; --sub:#b4a397; --line:#3e362f;
-  --panel:#322b26; --panel-2:#2c2622; --field:#3a322c; --field-line:#4b4139;
-  --accent:#e47c9f; --accent-ink:#2a1a20; --minus:#ff8aa8; --plus:#7fd3a2;
-  --d-rec:#47303a; --d-inc:#2d4237; --d-bud:#463e26; --d-ref:#3b3349; --d-sav:#4a3527;
-  --d-sta:#2d3a48; --d-fix:#2b423d; --d-yr:#41324a; --d-acc:#344231; --d-tax:#4a312e;
-  --kei:#563444; --kei-ink:#ffb3cb; --bar-in:#6cbf8f; --bar-out:#e47c9f;
-  --skin:#e8c4a8; --hair:#2a1d15; color-scheme:dark;
+  --bg:#1f241d; --grid:#29301f; --ink:#ece9dc; --sub:#a9ad98; --line:#3a4134;
+  --panel:#2a3026; --panel-2:#252b22; --field:#30372c; --field-line:#454d3d;
+  --accent:#a3c46a; --accent-ink:#1d2416; --minus:#f08a7e; --plus:#a3c46a;
+  --d-rec:#45323a; --d-inc:#34402a; --d-bud:#463f26; --d-ref:#38344a; --d-sav:#4a3729;
+  --d-sta:#2c3f43; --d-fix:#2d4133; --d-yr:#43323c; --d-acc:#3c3e2c; --d-tax:#4a3330;
+  --kei:#33402a; --kei-ink:#c9e29a; --bar-in:#8fb36a; --bar-out:#d97a8a;
+  --skin:#e8c4a8; --hair:#2a1d15;
+  --pattern:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20'><g fill='%231f241d' stroke='%232c3424' stroke-width='1'><circle cx='20' cy='0' r='20'/><circle cx='20' cy='0' r='15'/><circle cx='20' cy='0' r='10'/><circle cx='20' cy='0' r='5'/><circle cx='0' cy='10' r='20'/><circle cx='0' cy='10' r='15'/><circle cx='0' cy='10' r='10'/><circle cx='0' cy='10' r='5'/><circle cx='40' cy='10' r='20'/><circle cx='40' cy='10' r='15'/><circle cx='40' cy='10' r='10'/><circle cx='40' cy='10' r='5'/><circle cx='20' cy='20' r='20'/><circle cx='20' cy='20' r='15'/><circle cx='20' cy='20' r='10'/><circle cx='20' cy='20' r='5'/></g></svg>"); color-scheme:dark;
 }}
 :root[data-theme="dark"]{
-  --bg:#26211d; --grid:#2f2924; --ink:#f1e6da; --sub:#b4a397; --line:#3e362f;
-  --panel:#322b26; --panel-2:#2c2622; --field:#3a322c; --field-line:#4b4139;
-  --accent:#e47c9f; --accent-ink:#2a1a20; --minus:#ff8aa8; --plus:#7fd3a2;
-  --d-rec:#47303a; --d-inc:#2d4237; --d-bud:#463e26; --d-ref:#3b3349; --d-sav:#4a3527;
-  --d-sta:#2d3a48; --d-fix:#2b423d; --d-yr:#41324a; --d-acc:#344231; --d-tax:#4a312e;
-  --kei:#563444; --kei-ink:#ffb3cb; --bar-in:#6cbf8f; --bar-out:#e47c9f;
-  --skin:#e8c4a8; --hair:#2a1d15; color-scheme:dark;
+  --bg:#1f241d; --grid:#29301f; --ink:#ece9dc; --sub:#a9ad98; --line:#3a4134;
+  --panel:#2a3026; --panel-2:#252b22; --field:#30372c; --field-line:#454d3d;
+  --accent:#a3c46a; --accent-ink:#1d2416; --minus:#f08a7e; --plus:#a3c46a;
+  --d-rec:#45323a; --d-inc:#34402a; --d-bud:#463f26; --d-ref:#38344a; --d-sav:#4a3729;
+  --d-sta:#2c3f43; --d-fix:#2d4133; --d-yr:#43323c; --d-acc:#3c3e2c; --d-tax:#4a3330;
+  --kei:#33402a; --kei-ink:#c9e29a; --bar-in:#8fb36a; --bar-out:#d97a8a;
+  --skin:#e8c4a8; --hair:#2a1d15;
+  --pattern:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20'><g fill='%231f241d' stroke='%232c3424' stroke-width='1'><circle cx='20' cy='0' r='20'/><circle cx='20' cy='0' r='15'/><circle cx='20' cy='0' r='10'/><circle cx='20' cy='0' r='5'/><circle cx='0' cy='10' r='20'/><circle cx='0' cy='10' r='15'/><circle cx='0' cy='10' r='10'/><circle cx='0' cy='10' r='5'/><circle cx='40' cy='10' r='20'/><circle cx='40' cy='10' r='15'/><circle cx='40' cy='10' r='10'/><circle cx='40' cy='10' r='5'/><circle cx='20' cy='20' r='20'/><circle cx='20' cy='20' r='15'/><circle cx='20' cy='20' r='10'/><circle cx='20' cy='20' r='5'/></g></svg>"); color-scheme:dark;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -66,8 +69,8 @@ img{max-width:100%}
 [hidden]{display:none!important}
 body{
   background-color:var(--bg); color:var(--ink); font-family:var(--f-body); font-size:14px; line-height:1.6;
-  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
-  background-size:22px 22px;
+  background-image:var(--pattern);
+  background-size:40px 20px;
 }
 .wrap{max-width:1180px;margin:0 auto;padding-block:20px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:18px}
 .num{font-variant-numeric:tabular-nums}
